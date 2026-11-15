@@ -33,6 +33,12 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Ficha, cadastro e edição do inquilino. -->
+        <activity
+            android:name=".ui.inquilino.InquilinoActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".ui.relatorios.RelatoriosActivity"
             android:exported="false" />

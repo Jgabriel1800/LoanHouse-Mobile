@@ -24,7 +24,9 @@ MainActivity                     navegação inferior com 5 abas
    │      │                       (Com pendência → Alugadas em dia → Vagas), com filtro
    │      ├── card ────────────► CasaActivity (detalhes, editar e excluir)
    │      └── Cadastrar Casa ──► CasaActivity (formulário com ViaCEP e código gerado)
-   ├── EmBreveFragment           Inquilinos (16/11)
+   ├── InquilinosFragment        lista de inquilinos, com a casa onde cada um mora
+   │      ├── card ────────────► InquilinoActivity (ficha, editar, excluir, WhatsApp, contratos)
+   │      └── Cadastrar ───────► InquilinoActivity (formulário com cônjuge)
    ├── EmBreveFragment           Calendário + Google Agenda (23/11)
    └── EmBreveFragment           Recursos: Parceiros e Estoque (26/11)
 ```
@@ -34,10 +36,17 @@ A regra de pendências (aluguel, água, luz, IPTU) e a ordenação estão em `do
 ## Cadastro da casa (CasaActivity)
 
 1. Na aba Casas, toque em **Cadastrar Casa**.
-2. Digite o CEP. Com 8 números o app busca sozinho no ViaCEP (`data/remote/ViaCep.kt`, com Retrofit) e preenche rua, bairro, cidade e UF. CEP geral da cidade (ex.: 55150-000) vem sem rua e bairro, então o app pede para digitar.
+2. Digite o CEP. Com 8 números o app busca sozinho no ViaCEP (`data/remote/ViaCep.kt`, com Retrofit) e preenche rua, bairro, cidade e UF. CEP geral de cidade pequena vem sem rua e bairro, e aí o app pede para digitar. Para testar, use um CEP de rua, como 55150-010 (Centro de Belo Jardim).
 3. Ao digitar bairro e número, aparece a prévia do código (ex.: **BOA-123**). Se já existir uma casa com esse código, ela é salva como **BOA-123-2**, igual ao site (`codigoDisponivel`).
 4. A casa é gravada em `casas/{codigo}` com os mesmos campos do site. A validação (`domain/ValidacaoCasa.kt`) é a mesma do `web/js/utils/validacao-casa.js`.
 5. Em uma casa aberta, **Editar** abre o mesmo formulário preenchido. O código não muda na edição, porque é o ID do documento.
+
+## Inquilinos, contrato e pagamentos
+
+- **Aba Inquilinos** (`InquilinosFragment`): todos os inquilinos em ordem alfabética, com a casa onde cada um mora.
+- **InquilinoActivity**: ficha com CPF escondido (igual ao site), cônjuge, contratos e WhatsApp; cadastro e edição com as validações de `web/js/utils/validacao-inquilino.js`. Não deixa excluir quem tem contrato ativo.
+- **Vincular inquilino à casa**: na casa vaga, o quadro "Inquilino e pagamentos" tem o botão **Vincular inquilino**. Ele cria o documento em `contratos` e marca a casa como alugada no mesmo lote, igual ao `criarContrato()` do site.
+- **Registrar pagamento**: o mesmo quadro lista as mensalidades do contrato (`domain/Mensalidades.kt`). A mensalidade de cada mês vence no dia do contrato (ou no último dia do mês). Ao registrar, o app grava `pagamentos/{contratoId}_{AAAA-MM}` com `status = pago` e recalcula a situação da casa na hora: com alguma mensalidade vencida e não paga ela fica `atrasada`, senão `alugada`.
 
 ## Conferindo a conexão com o Firebase
 
@@ -55,15 +64,18 @@ app/src/main/java/br/edu/ifpe/loanhouse/
 │   ├── home/         HomeFragment
 │   ├── painel/       PainelFragment, PainelAdapter (aba Casas, por situação)
 │   ├── casas/        CasaAdapter (card usado na Home e no Painel)
-│   ├── casa/         CasaActivity (detalhes, cadastro e edição)
+│   ├── casa/         CasaActivity (detalhes, cadastro, edição, contrato e pagamentos)
+│   ├── inquilinos/   InquilinosFragment, InquilinoAdapter
+│   ├── inquilino/    InquilinoActivity
 │   ├── relatorios/   RelatoriosActivity
 │   ├── embreve/      EmBreveFragment (abas das próximas tasks)
 │   └── comum/        cabeçalho, badges, cores por estado, WhatsApp
 ├── data/
-│   ├── model/        Casa (mesmos campos do site)
+│   ├── model/        Casa, Inquilino, Contrato, Pagamento (mesmos campos do site)
 │   ├── remote/       ViaCep (Retrofit + Gson)
-│   └── repository/   CasaRepository (Firestore em tempo real, criar, atualizar, excluir)
-└── domain/           Pendencias, CodigoCasa, ValidacaoCasa, Painel, Formatos
+│   └── repository/   CasaRepository, InquilinoRepository, ContratoRepository
+└── domain/           Pendencias, CodigoCasa, ValidacaoCasa, Painel, ValidacaoInquilino,
+                      Mensalidades (e ValidacaoContrato), Datas, Formatos
 ```
 
 ## Como o app cumpre os requisitos da disciplina
@@ -71,7 +83,7 @@ app/src/main/java/br/edu/ifpe/loanhouse/
 | Requisito | Como é atendido |
 | --- | --- |
 | 2. Android + Kotlin | Projeto 100% Kotlin |
-| 3. Activities e Fragments | `LoginActivity`, `MainActivity`, `CasaActivity` e `RelatoriosActivity`, com os Fragments `HomeFragment`, `PainelFragment` e `EmBreveFragment` |
+| 3. Activities e Fragments | `LoginActivity`, `MainActivity`, `CasaActivity`, `InquilinoActivity` e `RelatoriosActivity`, com os Fragments `HomeFragment`, `PainelFragment`, `InquilinosFragment` e `EmBreveFragment` |
 | 4. Persistência | Cloud Firestore (remoto, com cache offline do próprio SDK) |
 | 5. Serviço web | Firebase Authentication e Firestore, e a API REST do ViaCEP via Retrofit |
 | 6. Repositório Git | Este repositório, com acesso do professor |

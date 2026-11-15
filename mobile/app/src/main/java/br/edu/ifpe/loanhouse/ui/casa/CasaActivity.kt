@@ -1,31 +1,52 @@
 package br.edu.ifpe.loanhouse.ui.casa
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.widget.TextViewCompat
 import androidx.core.widget.doAfterTextChanged
 import br.edu.ifpe.loanhouse.R
 import br.edu.ifpe.loanhouse.data.model.Casa
+import br.edu.ifpe.loanhouse.data.model.Contrato
+import br.edu.ifpe.loanhouse.data.model.Inquilino
+import br.edu.ifpe.loanhouse.data.model.Pagamento
 import br.edu.ifpe.loanhouse.data.remote.EnderecoViaCep
 import br.edu.ifpe.loanhouse.data.remote.ViaCep
 import br.edu.ifpe.loanhouse.data.repository.CasaRepository
+import br.edu.ifpe.loanhouse.data.repository.ContratoRepository
+import br.edu.ifpe.loanhouse.data.repository.InquilinoRepository
 import br.edu.ifpe.loanhouse.databinding.ActivityCasaBinding
+import br.edu.ifpe.loanhouse.databinding.DialogVincularBinding
 import br.edu.ifpe.loanhouse.databinding.ItemCampoBinding
+import br.edu.ifpe.loanhouse.databinding.ItemMensalidadeBinding
+import br.edu.ifpe.loanhouse.domain.CampoContrato
 import br.edu.ifpe.loanhouse.domain.CampoCasa
 import br.edu.ifpe.loanhouse.domain.CodigoCasa
 import br.edu.ifpe.loanhouse.domain.DadosCasa
+import br.edu.ifpe.loanhouse.domain.DadosContrato
+import br.edu.ifpe.loanhouse.domain.Datas
 import br.edu.ifpe.loanhouse.domain.ErroCasa
+import br.edu.ifpe.loanhouse.domain.ErroContrato
 import br.edu.ifpe.loanhouse.domain.Formatos
+import br.edu.ifpe.loanhouse.domain.Mensalidade
+import br.edu.ifpe.loanhouse.domain.Mensalidades
 import br.edu.ifpe.loanhouse.domain.Pendencias
+import br.edu.ifpe.loanhouse.domain.StatusMensalidade
 import br.edu.ifpe.loanhouse.domain.ValidacaoCasa
+import br.edu.ifpe.loanhouse.domain.ValidacaoContrato
 import br.edu.ifpe.loanhouse.ui.comum.mostrarBadge
 import br.edu.ifpe.loanhouse.ui.comum.mostrarPendencias
 import br.edu.ifpe.loanhouse.ui.comum.pintar
+import br.edu.ifpe.loanhouse.ui.inquilino.InquilinoActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -40,6 +61,8 @@ import java.util.Locale
  *  - EDITAR: formulário preenchido com a casa aberta (o código não muda);
  *  - CADASTRAR: formulário vazio, aberto pelo botão "Cadastrar Casa" da aba Casas.
  * No formulário, o CEP é buscado no ViaCEP e o código (BOA-123) é gerado pelo bairro + número.
+ * No modo VER, o quadro "Inquilino e pagamentos" vincula um inquilino à casa (cria o contrato)
+ * e registra o pagamento de cada mensalidade.
  */
 class CasaActivity : AppCompatActivity() {
 
@@ -55,6 +78,18 @@ class CasaActivity : AppCompatActivity() {
     private var casaAtual: Casa? = null
     private var modo = Modo.VER
     private var salvando = false
+    private var temContrato = false
+
+    // Contrato e pagamentos da casa
+    private val contratos = ContratoRepository()
+    private val inquilinos = InquilinoRepository()
+    private var escutaContrato: ListenerRegistration? = null
+    private var escutaPagamentos: ListenerRegistration? = null
+    private var contratoEscutado: String? = null
+    private var contrato: Contrato? = null
+    private var pagamentos: List<Pagamento> = emptyList()
+    private var pagamentosCarregados = false
+    private var mensalidades: List<Mensalidade> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +104,10 @@ class CasaActivity : AppCompatActivity() {
 
         binding.botaoEditar.setOnClickListener { casaAtual?.let { abrirFormulario(Modo.EDITAR, it) } }
         binding.botaoExcluir.setOnClickListener { confirmarExclusao() }
+        binding.botaoVincular.setOnClickListener { abrirVincular() }
+        binding.botaoVerInquilino.setOnClickListener {
+            contrato?.let { startActivity(InquilinoActivity.intent(this, it.inquilinoId)) }
+        }
         prepararFormulario()
 
         if (codigo.isBlank()) {
@@ -121,6 +160,214 @@ class CasaActivity : AppCompatActivity() {
         campo(R.string.campo_valor, Formatos.moeda(casa.valorExibido))
         if (casa.situacao != "vaga") campo(R.string.campo_inquilino, casa.inquilinoNome.orEmpty())
         binding.textoCidade.text = "${casa.cidade.ifBlank { "Belo Jardim" }}/${casa.uf.ifBlank { "PE" }}"
+        acompanharContrato(casa)
+        mostrarContrato()
+    }
+
+    // ---------- Inquilino e pagamentos ----------
+
+    /** Liga (ou troca) os listeners do contrato ativo e dos pagamentos dele. */
+    private fun acompanharContrato(casa: Casa) {
+        val id = casa.contratoAtivoId?.takeIf { it.isNotBlank() }
+        if (id == contratoEscutado) return
+        escutaContrato?.remove()
+        escutaPagamentos?.remove()
+        contratoEscutado = id
+        contrato = null
+        pagamentos = emptyList()
+        pagamentosCarregados = false
+        mensalidades = emptyList()
+        if (id == null) return
+        escutaContrato = contratos.escutarContrato(
+            id,
+            aoReceber = { c ->
+                contrato = c
+                recalcularMensalidades()
+            },
+            aoFalhar = { },
+        )
+        escutaPagamentos = contratos.escutarPagamentos(
+            id,
+            aoReceber = { lista ->
+                pagamentos = lista
+                pagamentosCarregados = true
+                recalcularMensalidades()
+            },
+            aoFalhar = { },
+        )
+    }
+
+    private fun recalcularMensalidades() {
+        val c = contrato
+        mensalidades = c?.let { Mensalidades.montar(it, pagamentos, Datas.hoje()) }.orEmpty()
+        sincronizarSituacao(c)
+        if (modo == Modo.VER) mostrarContrato()
+    }
+
+    /** Se venceu mensalidade sem pagamento (ou foi paga pelo site), deixa a casa com a situação certa. */
+    private fun sincronizarSituacao(c: Contrato?) {
+        val casa = casaAtual ?: return
+        if (!pagamentosCarregados || c == null || c.status != "ativo" || c.id != casa.contratoAtivoId) return
+        val situacao = Mensalidades.situacaoDaCasa(mensalidades)
+        val atrasada = situacao == "atrasada"
+        if (casa.situacao != situacao || (casa.aluguelAtrasado == true) != atrasada) {
+            contratos.atualizarSituacaoDaCasa(casa.codigo, mensalidades)
+        }
+    }
+
+    private fun mostrarContrato() = with(binding) {
+        val casa = casaAtual ?: return@with
+        val c = contrato
+        listaMensalidades.removeAllViews()
+        botaoVincular.visibility = View.GONE
+        botaoVerInquilino.visibility = View.GONE
+        tituloMensalidades.visibility = View.GONE
+
+        when {
+            casa.contratoAtivoId.isNullOrBlank() && casa.situacao == "vaga" -> {
+                textoContrato.setText(R.string.contrato_vaga)
+                botaoVincular.visibility = View.VISIBLE
+            }
+            casa.contratoAtivoId.isNullOrBlank() -> textoContrato.setText(R.string.contrato_sem_registro)
+            c == null || !pagamentosCarregados -> textoContrato.setText(R.string.contrato_carregando)
+            else -> {
+                textoContrato.text = getString(
+                    R.string.contrato_resumo,
+                    c.inquilinoNome.ifBlank { casa.inquilinoNome.orEmpty() },
+                    c.diaVencimento.toInt(),
+                    Datas.paraBr(c.dataInicio),
+                    Formatos.moeda(c.valorAluguel),
+                )
+                botaoVerInquilino.visibility = View.VISIBLE
+                tituloMensalidades.visibility = View.VISIBLE
+                if (mensalidades.isEmpty()) {
+                    val vazio = android.widget.TextView(this@CasaActivity)
+                    vazio.setText(R.string.mensalidades_nenhuma)
+                    vazio.setTextColor(ContextCompat.getColor(this@CasaActivity, R.color.texto_suave))
+                    listaMensalidades.addView(vazio)
+                }
+                mensalidades.take(MESES_NA_TELA).forEach { linhaMensalidade(it) }
+            }
+        }
+    }
+
+    private fun linhaMensalidade(m: Mensalidade) {
+        val item = ItemMensalidadeBinding.inflate(LayoutInflater.from(this), binding.listaMensalidades, false)
+        val (cor, fundo, rotulo, icone) = when (m.status) {
+            StatusMensalidade.PAGO -> listOf(R.color.verde, R.color.verde_fundo, R.string.mensalidade_paga, R.drawable.ic_ok)
+            StatusMensalidade.ATRASADO -> listOf(R.color.vermelho, R.color.vermelho_fundo, R.string.mensalidade_atrasada, R.drawable.ic_alerta)
+            StatusMensalidade.PENDENTE -> listOf(R.color.cinza, R.color.cinza_fundo, R.string.mensalidade_pendente, R.drawable.ic_calendario)
+        }
+        val corInt = ContextCompat.getColor(this, cor)
+        item.textoReferencia.text = Datas.referenciaBr(m.referencia)
+        item.textoVencimento.text = getString(R.string.mensalidade_vence, Datas.paraBr(m.vencimento), Formatos.moeda(m.valor))
+        item.textoStatus.setText(rotulo)
+        item.textoStatus.setTextColor(corInt)
+        item.textoStatus.background = GradientDrawable().apply {
+            cornerRadius = resources.getDimension(R.dimen.raio_botao)
+            setColor(ContextCompat.getColor(this@CasaActivity, fundo))
+        }
+        item.textoStatus.setCompoundDrawablesRelativeWithIntrinsicBounds(icone, 0, 0, 0)
+        TextViewCompat.setCompoundDrawableTintList(item.textoStatus, ColorStateList.valueOf(corInt))
+        item.cartaoMensalidade.strokeColor = ContextCompat.getColor(
+            this,
+            if (m.status == StatusMensalidade.ATRASADO) R.color.vermelho_borda else R.color.borda,
+        )
+        item.cartaoMensalidade.setCardBackgroundColor(
+            ContextCompat.getColor(this, if (m.status == StatusMensalidade.ATRASADO) R.color.vermelho_fundo else R.color.fundo),
+        )
+        item.botaoPagar.visibility = if (m.status == StatusMensalidade.PAGO) View.GONE else View.VISIBLE
+        item.botaoPagar.setOnClickListener { confirmarPagamento(m) }
+        binding.listaMensalidades.addView(item.root)
+    }
+
+    private fun confirmarPagamento(m: Mensalidade) {
+        val c = contrato ?: return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.pagamento_titulo, Datas.referenciaBr(m.referencia)))
+            .setMessage(getString(R.string.pagamento_mensagem, Formatos.moeda(m.valor), c.inquilinoNome, Datas.paraBr(m.vencimento)))
+            .setNegativeButton(R.string.cancelar, null)
+            .setPositiveButton(R.string.pagamento_confirmar) { _, _ ->
+                contratos.registrarPagamento(c, m, mensalidades)
+                    .addOnSuccessListener { Toast.makeText(this, R.string.pagamento_registrado, Toast.LENGTH_SHORT).show() }
+                    .addOnFailureListener { Toast.makeText(this, R.string.erro_salvar, Toast.LENGTH_LONG).show() }
+            }
+            .show()
+    }
+
+    /** Janela de vincular: busca os inquilinos e abre o formulário do contrato. */
+    private fun abrirVincular() {
+        val casa = casaAtual ?: return
+        binding.botaoVincular.isEnabled = false
+        inquilinos.listar()
+            .addOnSuccessListener { lista ->
+                binding.botaoVincular.isEnabled = true
+                if (lista.isEmpty()) {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.vincular_sem_inquilinos_titulo)
+                        .setMessage(R.string.vincular_sem_inquilinos)
+                        .setNegativeButton(R.string.cancelar, null)
+                        .setPositiveButton(R.string.inquilinos_cadastrar) { _, _ -> startActivity(InquilinoActivity.novo(this)) }
+                        .show()
+                } else {
+                    mostrarDialogoVincular(casa, lista)
+                }
+            }
+            .addOnFailureListener {
+                binding.botaoVincular.isEnabled = true
+                Toast.makeText(this, R.string.inquilinos_erro, Toast.LENGTH_LONG).show()
+            }
+    }
+
+    private fun mostrarDialogoVincular(casa: Casa, lista: List<Inquilino>) {
+        val d = DialogVincularBinding.inflate(layoutInflater)
+        var escolhido: Inquilino? = null
+        d.entradaInquilino.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, lista.map { it.nomeCompleto }))
+        d.entradaInquilino.setOnItemClickListener { _, _, posicao, _ ->
+            escolhido = lista[posicao]
+            d.campoInquilino.error = null
+        }
+        d.entradaValor.setText(casa.valorExibido.takeIf { it > 0 }?.let { String.format(Locale.US, "%.2f", it) }.orEmpty())
+        d.entradaDia.setText("5")
+        d.entradaInicio.setText(Datas.paraBr(Datas.hoje()))
+
+        val dialogo = MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.vincular_titulo, casa.codigo))
+            .setView(d.root)
+            .setNegativeButton(R.string.cancelar, null)
+            .setPositiveButton(R.string.contrato_vincular, null)
+            .show()
+        // O botão só fecha a janela se os dados estiverem certos
+        dialogo.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            listOf(d.campoInquilino, d.campoValor, d.campoDia, d.campoInicio).forEach { it.error = null }
+            val inquilino = escolhido
+            val dados = try {
+                ValidacaoContrato.normalizar(
+                    casa.codigo,
+                    inquilino?.id,
+                    DadosContrato(d.entradaValor.text.toString(), d.entradaDia.text.toString(), d.entradaInicio.text.toString()),
+                )
+            } catch (e: ErroContrato) {
+                when (e.campo) {
+                    CampoContrato.INQUILINO -> d.campoInquilino
+                    CampoContrato.VALOR -> d.campoValor
+                    CampoContrato.DIA -> d.campoDia
+                    CampoContrato.DATA -> d.campoInicio
+                }.error = e.message
+                return@setOnClickListener
+            }
+            it.isEnabled = false
+            contratos.vincular(casa, inquilino!!, dados)
+                .addOnSuccessListener {
+                    dialogo.dismiss()
+                    Toast.makeText(this, getString(R.string.vincular_ok, inquilino.nomeCompleto, casa.codigo), Toast.LENGTH_LONG).show()
+                }
+                .addOnFailureListener {
+                    it.printStackTrace()
+                    dialogo.getButton(android.content.DialogInterface.BUTTON_POSITIVE).isEnabled = true
+                    Toast.makeText(this, R.string.erro_salvar, Toast.LENGTH_LONG).show()
+                }
+        }
     }
 
     private fun campo(rotulo: Int, valor: String) {
@@ -192,7 +439,11 @@ class CasaActivity : AppCompatActivity() {
         entradaInquilino.setText(casa?.inquilinoNome.orEmpty())
 
         val alugada = casa != null && casa.situacao != "vaga"
+        temContrato = !casa?.contratoAtivoId.isNullOrBlank()
         grupoSituacao.check(if (alugada) R.id.opcaoAlugada else R.id.opcaoVaga)
+        opcaoVaga.isEnabled = !temContrato
+        opcaoAlugada.isEnabled = !temContrato
+        entradaInquilino.isEnabled = !temContrato
         switchAluguelPago.isChecked = !(casa?.situacao == "atrasada" || casa?.aluguelAtrasado == true)
         switchIptuPago.isChecked = casa == null || casa.iptuPago != false
         switchAguaPendente.isChecked = casa?.aguaPendente == true
@@ -207,7 +458,8 @@ class CasaActivity : AppCompatActivity() {
     private fun atualizarSituacao() = with(binding) {
         val alugada = grupoSituacao.checkedButtonId == R.id.opcaoAlugada
         secaoInquilino.visibility = if (alugada) View.VISIBLE else View.GONE
-        switchAluguelPago.isEnabled = alugada
+        // Com contrato, o aluguel pago é marcado pelas mensalidades, no quadro "Inquilino e pagamentos"
+        switchAluguelPago.isEnabled = alugada && !temContrato
         if (!alugada) switchAluguelPago.isChecked = true
     }
 
@@ -257,7 +509,7 @@ class CasaActivity : AppCompatActivity() {
         binding.botaoBuscarCep.isEnabled = true
     }
 
-    /** Só sobrescreve o que o ViaCEP trouxe. CEP geral de cidade (ex.: 55150-000) vem sem rua e bairro. */
+    /** Só sobrescreve o que o ViaCEP trouxe. CEP geral de cidade pequena vem sem rua e bairro. */
     private fun preencherEndereco(e: EnderecoViaCep) = with(binding) {
         entradaCep.setText(ValidacaoCasa.formatarCep(e.cep ?: entradaCep.text.toString()))
         entradaCep.setSelection(entradaCep.text?.length ?: 0)
@@ -384,12 +636,15 @@ class CasaActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         escuta?.remove()
+        escutaContrato?.remove()
+        escutaPagamentos?.remove()
         chamadaCep?.cancel()
         super.onDestroy()
     }
 
     companion object {
         private const val EXTRA_CODIGO = "codigo"
+        private const val MESES_NA_TELA = 12
 
         /** Abre os detalhes de uma casa. */
         fun intent(context: Context, codigo: String) =

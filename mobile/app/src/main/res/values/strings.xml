@@ -129,8 +129,79 @@
     <string name="erro_salvar">Não foi possível salvar. Confira a internet e tente de novo.</string>
     <string name="erro_salvar_permissao">Sua conta não tem permissão para salvar casas. Confira o seu documento em usuarios/ no Firestore.</string>
 
+
+    <!-- Inquilinos -->
+    <string name="inquilinos_titulo">Inquilinos (%1$d)</string>
+    <string name="inquilinos_resumo">%1$d morando em casas • %2$d sem casa</string>
+    <string name="inquilinos_cadastrar">Cadastrar inquilino</string>
+    <string name="inquilinos_vazio">Nenhum inquilino cadastrado ainda.</string>
+    <string name="inquilinos_erro">Não foi possível carregar os inquilinos.</string>
+    <string name="inquilino_mora_em">Mora na casa %1$s</string>
+    <string name="inquilino_sem_casa">Sem casa no momento</string>
+    <string name="inquilino_titulo">Ficha do inquilino</string>
+    <string name="inquilino_cadastro_titulo">Cadastrar inquilino</string>
+    <string name="inquilino_editar_titulo">Editar inquilino</string>
+    <string name="inquilino_whatsapp">Conversar no WhatsApp</string>
+    <string name="inquilino_dados">Dados pessoais</string>
+    <string name="inquilino_contratos">Contratos</string>
+    <string name="inquilino_sem_contratos">Ainda não alugou nenhuma casa</string>
+    <string name="inquilino_nao_encontrado">Inquilino não encontrado.</string>
+    <string name="inquilino_cadastrado">Inquilino cadastrado.</string>
+    <string name="inquilino_excluir_titulo">Excluir %1$s?</string>
+    <string name="inquilino_excluir_bloqueado_titulo">Não dá para excluir agora</string>
+    <string name="inquilino_excluir_bloqueado">Este inquilino tem um contrato ativo. Encerre o contrato no site antes de excluir.</string>
+    <string name="mensagem_inquilino">Olá, %1$s, tudo bem?</string>
+    <string name="campo_nome_completo">Nome completo</string>
+    <string name="campo_cpf">CPF</string>
+    <string name="campo_rg">RG</string>
+    <string name="campo_telefone">Telefone</string>
+    <string name="campo_estado_civil">Estado civil</string>
+    <string name="campo_conjuge_nome">Nome do cônjuge</string>
+    <string name="campo_conjuge_cpf">CPF do cônjuge</string>
+    <string name="campo_conjuge_telefone">Telefone do cônjuge</string>
+    <string name="form_cpf_dica">000.000.000-00</string>
+    <string name="form_telefone_dica">(81) 90000-0000</string>
+    <string name="form_opcional">Opcional</string>
+    <string name="estado_solteiro">Solteiro(a)</string>
+    <string name="estado_casado">Casado(a)</string>
+    <string name="estado_divorciado">Divorciado(a)</string>
+    <string name="estado_viuvo">Viúvo(a)</string>
+    <string name="erro_salvar_permissao_geral">Sua conta não tem permissão para salvar. Confira o seu documento em usuarios/ no Firestore.</string>
+    <string name="ok">Entendi</string>
+
+    <!-- Contrato e pagamentos (quadro na casa) -->
+    <string name="contrato_titulo">Inquilino e pagamentos</string>
+    <string name="contrato_vincular">Vincular inquilino</string>
+    <string name="contrato_ver_inquilino">Ver ficha do inquilino</string>
+    <string name="contrato_vaga">Casa vaga. Vincule um inquilino para começar a registrar os pagamentos.</string>
+    <string name="contrato_sem_registro">Esta casa está como alugada, mas não tem contrato no sistema. Para vincular um inquilino, toque em Editar e mude a situação para Vaga.</string>
+    <string name="contrato_carregando">Carregando o contrato…</string>
+    <string name="contrato_resumo">%1$s • vence todo dia %2$d\nDesde %3$s • %4$s por mês</string>
+    <string name="contrato_desde">Desde %1$s</string>
+    <string name="contrato_periodo">%1$s a %2$s</string>
+    <string name="contrato_ativo">Ativo</string>
+    <string name="contrato_encerrado">Encerrado</string>
+    <string name="mensalidades_titulo">Mensalidades</string>
+    <string name="mensalidades_nenhuma">A primeira mensalidade ainda não chegou.</string>
+    <string name="mensalidade_vence">Vence %1$s • %2$s</string>
+    <string name="mensalidade_paga">Paga</string>
+    <string name="mensalidade_atrasada">Atrasada</string>
+    <string name="mensalidade_pendente">A vencer</string>
+    <string name="mensalidade_registrar">Registrar pagamento</string>
+    <string name="pagamento_titulo">Registrar o aluguel de %1$s?</string>
+    <string name="pagamento_mensagem">%1$s pago por %2$s (vencimento %3$s).</string>
+    <string name="pagamento_confirmar">Registrar</string>
+    <string name="pagamento_registrado">Pagamento registrado.</string>
+    <string name="vincular_titulo">Vincular inquilino à casa %1$s</string>
+    <string name="vincular_escolher">Escolha o inquilino</string>
+    <string name="vincular_dia">Dia do vencimento</string>
+    <string name="vincular_inicio">Início do contrato</string>
+    <string name="vincular_inicio_dica">DD/MM/AAAA</string>
+    <string name="vincular_ok">%1$s agora mora na casa %2$s.</string>
+    <string name="vincular_sem_inquilinos_titulo">Nenhum inquilino cadastrado</string>
+    <string name="vincular_sem_inquilinos">Cadastre o inquilino primeiro e depois volte aqui para vincular.</string>
+
     <!-- Telas que chegam nas próximas tasks -->
-    <string name="em_breve_inquilinos">A lista e a ficha dos inquilinos chegam na task de 16/11.</string>
     <string name="em_breve_calendario">O calendário e a sincronização com o Google Agenda chegam na task de 23/11.</string>
     <string name="em_breve_recursos">Parceiros e Estoque chegam na task de 26/11.</string>
     <string name="em_breve_relatorios">O relatório mensal em PDF chega na task de 30/11.</string>
