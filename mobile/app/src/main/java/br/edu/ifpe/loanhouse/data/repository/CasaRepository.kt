@@ -1,6 +1,7 @@
 package br.edu.ifpe.loanhouse.data.repository
 
 import br.edu.ifpe.loanhouse.data.model.Casa
+import br.edu.ifpe.loanhouse.domain.CodigoCasa
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -44,6 +45,41 @@ class CasaRepository(
         }
 
     fun excluir(codigo: String): Task<Void> = db.collection(COLECAO).document(codigo).delete()
+
+    /**
+     * Cadastra uma casa nova. O código vira o ID do documento (casas/BOA-123), igual ao criarCasa() do site:
+     * gera pelo bairro + número e, se já existir, usa BOA-123-2, BOA-123-3...
+     * Devolve o código usado.
+     */
+    fun criar(dados: Map<String, Any?>): Task<String> {
+        val base = CodigoCasa.gerar(dados["bairro"] as String, dados["numero"] as String)
+        return db.collection(COLECAO).get().continueWithTask { consulta ->
+            val existentes = consulta.result.documents.map { it.id }
+            val codigo = CodigoCasa.disponivel(base, existentes)
+            val documento = mapOf(
+                "situacao" to "vaga",
+                "cidade" to "Belo Jardim",
+                "uf" to "PE",
+                "contratoAtivoId" to null,
+                "inquilinoAtualId" to null,
+                "fotos" to emptyList<Any>(),
+                "documentos" to emptyList<Any>(),
+            ) + dados + mapOf(
+                "codigo" to codigo,
+                "criadoEm" to FieldValue.serverTimestamp(),
+                "atualizadoEm" to FieldValue.serverTimestamp(),
+            )
+            db.collection(COLECAO).document(codigo).set(documento).continueWith { gravacao ->
+                gravacao.result // repassa o erro, se houver
+                codigo
+            }
+        }
+    }
+
+    /** Atualiza os dados. O código não muda na edição, porque é o ID do documento. */
+    fun atualizar(codigo: String, dados: Map<String, Any?>): Task<Void> =
+        db.collection(COLECAO).document(codigo)
+            .update(dados + mapOf("codigo" to codigo, "atualizadoEm" to FieldValue.serverTimestamp()))
 
     /**
      * Só para a versão de teste: grava 5 casas inventadas, com e sem pendência,

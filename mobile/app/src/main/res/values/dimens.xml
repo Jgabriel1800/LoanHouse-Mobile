@@ -10,4 +10,6 @@
     <dimen name="espaco_grande">24dp</dimen>
     <dimen name="raio">12dp</dimen>
     <dimen name="raio_botao">8dp</dimen>
+    <dimen name="borda_normal">1dp</dimen>
+    <dimen name="borda_ativa">2dp</dimen>
 </resources>

@@ -27,9 +27,11 @@
             android:name=".ui.main.MainActivity"
             android:exported="false" />
 
+        <!-- Detalhes, cadastro e edição da casa (com busca de CEP no ViaCEP). -->
         <activity
             android:name=".ui.casa.CasaActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.relatorios.RelatoriosActivity"

@@ -18,7 +18,7 @@ import br.edu.ifpe.loanhouse.ui.comum.mostrarBadge
 import br.edu.ifpe.loanhouse.ui.comum.mostrarPendencias
 import br.edu.ifpe.loanhouse.ui.comum.pintar
 
-/** Card de casa do Figma. É o mesmo na Home e na aba Casas. */
+/** Card de casa do Figma. É o mesmo na Home e no Painel da aba Casas. */
 class CasaAdapter(
     private val aoAbrir: (Casa) -> Unit,
 ) : ListAdapter<Casa, CasaAdapter.CasaViewHolder>(Diferenca) {
@@ -29,36 +29,38 @@ class CasaAdapter(
     override fun onBindViewHolder(holder: CasaViewHolder, position: Int) = holder.mostrar(getItem(position))
 
     inner class CasaViewHolder(private val b: ItemCasaBinding) : RecyclerView.ViewHolder(b.root) {
-
-        fun mostrar(casa: Casa) {
-            val contexto = b.root.context
-            val estado = Pendencias.estado(casa)
-            val visual = aparencia(estado)
-
-            b.cartaoCasa.strokeColor = ContextCompat.getColor(contexto, visual.borda)
-            b.cartaoCasa.setCardBackgroundColor(
-                ContextCompat.getColor(contexto, if (estado == EstadoCasa.COM_PENDENCIA) R.color.vermelho_fundo else R.color.fundo),
-            )
-            b.iconeCasa.pintar(estado)
-            b.badgeSituacao.mostrarBadge(estado)
-            b.textoCodigo.text = casa.codigo
-            b.textoEndereco.text = contexto.getString(R.string.casa_endereco, casa.rua.ifBlank { "Rua não informada" }, casa.numero.ifBlank { "S/N" })
-            b.textoBairro.text = contexto.getString(
-                R.string.casa_bairro,
-                casa.bairro.ifBlank { "Centro" },
-                casa.cidade.ifBlank { "Belo Jardim" },
-                casa.uf.ifBlank { "PE" },
-            )
-            b.textoValor.text = Formatos.moeda(casa.valorExibido)
-            b.grupoBadges.mostrarPendencias(Pendencias.listar(casa), alugada = casa.situacao != "vaga")
-            b.botaoDetalhes.iconTint = ColorStateList.valueOf(ContextCompat.getColor(contexto, R.color.azul))
-            b.botaoDetalhes.setOnClickListener { aoAbrir(casa) }
-            b.root.setOnClickListener { aoAbrir(casa) }
-        }
+        fun mostrar(casa: Casa) = b.mostrarCasa(casa, aoAbrir)
     }
 
     private object Diferenca : DiffUtil.ItemCallback<Casa>() {
         override fun areItemsTheSame(oldItem: Casa, newItem: Casa) = oldItem.codigo == newItem.codigo
         override fun areContentsTheSame(oldItem: Casa, newItem: Casa) = oldItem == newItem
     }
+}
+
+/** Preenche o card de casa. Usado aqui e no PainelAdapter, para o card ser igual nas duas telas. */
+fun ItemCasaBinding.mostrarCasa(casa: Casa, aoAbrir: (Casa) -> Unit) {
+    val contexto = root.context
+    val estado = Pendencias.estado(casa)
+    val visual = aparencia(estado)
+
+    cartaoCasa.strokeColor = ContextCompat.getColor(contexto, visual.borda)
+    cartaoCasa.setCardBackgroundColor(
+        ContextCompat.getColor(contexto, if (estado == EstadoCasa.COM_PENDENCIA) R.color.vermelho_fundo else R.color.fundo),
+    )
+    iconeCasa.pintar(estado)
+    badgeSituacao.mostrarBadge(estado)
+    textoCodigo.text = casa.codigo
+    textoEndereco.text = contexto.getString(R.string.casa_endereco, casa.rua.ifBlank { "Rua não informada" }, casa.numero.ifBlank { "S/N" })
+    textoBairro.text = contexto.getString(
+        R.string.casa_bairro,
+        casa.bairro.ifBlank { "Centro" },
+        casa.cidade.ifBlank { "Belo Jardim" },
+        casa.uf.ifBlank { "PE" },
+    )
+    textoValor.text = Formatos.moeda(casa.valorExibido)
+    grupoBadges.mostrarPendencias(Pendencias.listar(casa), alugada = casa.situacao != "vaga")
+    botaoDetalhes.iconTint = ColorStateList.valueOf(ContextCompat.getColor(contexto, R.color.azul))
+    botaoDetalhes.setOnClickListener { aoAbrir(casa) }
+    root.setOnClickListener { aoAbrir(casa) }
 }

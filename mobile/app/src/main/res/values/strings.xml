@@ -40,7 +40,6 @@
 
     <!-- Casas -->
     <string name="casas_titulo">Seus imóveis (%1$d casas)</string>
-    <string name="casas_resumo">%1$d com pendência • %2$d em dia • %3$d vagas</string>
     <string name="casas_cadastrar">Cadastrar Casa</string>
     <string name="casas_vazio">Nenhuma casa cadastrada ainda.</string>
     <string name="casas_sem_permissao">Sua conta ainda não tem acesso aos dados. Peça para criarem o seu documento em usuarios/ no Firestore.</string>
@@ -48,6 +47,21 @@
     <string name="casa_endereco">%1$s, %2$s</string>
     <string name="casa_bairro">%1$s • %2$s/%3$s</string>
     <string name="casa_ver_detalhes">Ver detalhes</string>
+
+    <!-- Painel (aba Casas) -->
+    <string name="painel_valores">Aluguel previsto no mês: %1$s</string>
+    <string name="painel_valores_atraso">Aluguel previsto no mês: %1$s • em atraso: %2$s</string>
+    <string name="painel_contador_pendencia">Com pendência</string>
+    <string name="painel_contador_alugadas">Alugadas</string>
+    <string name="painel_contador_vagas">Vagas</string>
+    <string name="painel_filtro_todas">Todas</string>
+    <string name="painel_filtro_pendencia">Com pendência</string>
+    <string name="painel_filtro_alugadas">Alugadas em dia</string>
+    <string name="painel_filtro_vagas">Vagas</string>
+    <string name="painel_secao_pendencia">Com pendência (%1$d)</string>
+    <string name="painel_secao_alugadas">Alugadas em dia (%1$d)</string>
+    <string name="painel_secao_vagas">Vagas (%1$d)</string>
+    <string name="painel_grupo_vazio">Nenhuma casa nesta situação.</string>
 
     <!-- Situação e pendências (mesmos textos do site) -->
     <string name="badge_pendencia">Com Pendência</string>
@@ -78,12 +92,47 @@
     <string name="excluir_confirmar">Excluir</string>
     <string name="cancelar">Cancelar</string>
     <string name="casa_nao_encontrada">Casa não encontrada.</string>
+    <string name="campo_cidade">Cidade</string>
+    <string name="campo_uf">UF</string>
+    <string name="campo_inquilino">Inquilino</string>
+    <string name="erro_excluir">Não foi possível excluir a casa. Tente de novo.</string>
+
+    <!-- Cadastro e edição da casa -->
+    <string name="cadastro_titulo">Cadastrar casa</string>
+    <string name="editar_titulo">Editar casa</string>
+    <string name="form_texto_novo">Digite o CEP para preencher o endereço. O código da casa é criado com o bairro e o número.</string>
+    <string name="form_texto_editar">Altere os dados e toque em Salvar.</string>
+    <string name="form_cep_dica">00000-000</string>
+    <string name="form_buscar_cep">Buscar</string>
+    <string name="form_valor_dica">Ex.: 1200,00</string>
+    <string name="form_situacao">Situação</string>
+    <string name="form_inquilino_dica">Nome do inquilino (opcional)</string>
+    <string name="form_contas">Contas do mês</string>
+    <string name="form_aluguel_pago">Aluguel pago</string>
+    <string name="form_iptu_pago">IPTU do ano pago</string>
+    <string name="form_agua_pendente">Conta de água pendente</string>
+    <string name="form_luz_pendente">Conta de luz pendente</string>
+    <string name="form_cadastrar">Cadastrar casa</string>
+    <string name="form_salvar">Salvar alterações</string>
+    <string name="form_salvando">Salvando…</string>
+    <string name="codigo_previa">Código da casa: %1$s</string>
+    <string name="codigo_previa_vazio">O código aparece quando você preencher o bairro e o número.</string>
+    <string name="codigo_fixo">Código da casa: %1$s (não muda na edição)</string>
+    <string name="cep_invalido">Digite os 8 números do CEP.</string>
+    <string name="cep_nao_encontrado">CEP não encontrado no ViaCEP.</string>
+    <string name="cep_sem_internet">Não foi possível consultar o ViaCEP. Confira a internet ou preencha o endereço à mão.</string>
+    <string name="cep_encontrado">Endereço preenchido pelo ViaCEP. Confira e digite o número.</string>
+    <string name="cep_geral">Esse é um CEP geral da cidade. Digite a rua e o bairro.</string>
+    <string name="casa_cadastrada">Casa %1$s cadastrada.</string>
+    <string name="casa_cadastrada_repetida">Já existia a casa %1$s, então a nova ficou como %2$s.</string>
+    <string name="casa_atualizada">Alterações salvas.</string>
+    <string name="erro_salvar">Não foi possível salvar. Confira a internet e tente de novo.</string>
+    <string name="erro_salvar_permissao">Sua conta não tem permissão para salvar casas. Confira o seu documento em usuarios/ no Firestore.</string>
 
     <!-- Telas que chegam nas próximas tasks -->
     <string name="em_breve_inquilinos">A lista e a ficha dos inquilinos chegam na task de 16/11.</string>
     <string name="em_breve_calendario">O calendário e a sincronização com o Google Agenda chegam na task de 23/11.</string>
     <string name="em_breve_recursos">Parceiros e Estoque chegam na task de 26/11.</string>
     <string name="em_breve_relatorios">O relatório mensal em PDF chega na task de 30/11.</string>
-    <string name="em_breve_cadastro">O cadastro e a edição de casas chegam na task de 09/11.</string>
     <string name="relatorios_titulo">Relatórios mensais</string>
 </resources>

@@ -7,10 +7,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import br.edu.ifpe.loanhouse.R
 import br.edu.ifpe.loanhouse.databinding.ActivityMainBinding
-import br.edu.ifpe.loanhouse.ui.casas.CasasFragment
 import br.edu.ifpe.loanhouse.ui.embreve.EmBreveFragment
 import br.edu.ifpe.loanhouse.ui.home.HomeFragment
 import br.edu.ifpe.loanhouse.ui.login.LoginActivity
+import br.edu.ifpe.loanhouse.ui.painel.PainelFragment
 import com.google.firebase.auth.FirebaseAuth
 
 /**
@@ -42,7 +42,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun mostrar(@IdRes itemId: Int) {
         val fragment: Fragment = when (itemId) {
-            R.id.nav_casas -> CasasFragment()
+            R.id.nav_casas -> PainelFragment()
             R.id.nav_inquilinos -> EmBreveFragment.novo(R.string.nav_inquilinos, R.string.em_breve_inquilinos, R.drawable.ic_inquilinos)
             R.id.nav_calendario -> EmBreveFragment.novo(R.string.nav_calendario, R.string.em_breve_calendario, R.drawable.ic_calendario)
             R.id.nav_recursos -> EmBreveFragment.novo(R.string.nav_recursos, R.string.em_breve_recursos, R.drawable.ic_recursos)
