@@ -114,6 +114,16 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Roda o mesmo trabalho do WorkManager na hora e mostra a notificação -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/botaoVerificarAtrasos"
+                style="@style/Botao.Contorno"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/espaco"
+                android:text="@string/home_verificar_atrasos"
+                app:icon="@drawable/ic_alerta" />
+
             <TextView
                 android:id="@+id/textoTitulo"
                 style="@style/Texto.Titulo"

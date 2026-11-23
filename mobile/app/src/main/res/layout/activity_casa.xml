@@ -158,6 +158,37 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp" />
 
+                    <!-- Contato com o inquilino: WhatsApp (cobrança) e ligação -->
+                    <LinearLayout
+                        android:id="@+id/linhaContato"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/botaoWhatsAppCasa"
+                            style="@style/Botao.Contorno"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/contato_whatsapp"
+                            android:textColor="@color/verde"
+                            app:icon="@drawable/ic_whatsapp"
+                            app:iconTint="@color/verde" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/botaoLigarCasa"
+                            style="@style/Botao.Contorno"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:text="@string/contato_ligar"
+                            app:icon="@drawable/ic_telefone" />
+                    </LinearLayout>
+
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/botaoVincular"
                         android:layout_width="match_parent"
@@ -176,6 +207,19 @@
                         android:text="@string/contrato_ver_inquilino"
                         android:visibility="gone"
                         app:icon="@drawable/ic_pessoa" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/botaoEncerrar"
+                        style="@style/Botao.Contorno"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/encerrar_botao"
+                        android:textColor="@color/vermelho"
+                        android:visibility="gone"
+                        app:icon="@drawable/ic_sair"
+                        app:iconTint="@color/vermelho"
+                        app:strokeColor="@color/vermelho_borda" />
 
                     <TextView
                         android:id="@+id/tituloMensalidades"

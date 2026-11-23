@@ -12,4 +12,5 @@
     <dimen name="raio_botao">8dp</dimen>
     <dimen name="borda_normal">1dp</dimen>
     <dimen name="borda_ativa">2dp</dimen>
+    <dimen name="ponto_calendario">6dp</dimen>
 </resources>

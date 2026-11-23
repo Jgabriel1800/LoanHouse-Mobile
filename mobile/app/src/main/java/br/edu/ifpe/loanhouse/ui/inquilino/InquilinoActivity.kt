@@ -10,13 +10,16 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import br.edu.ifpe.loanhouse.R
+import br.edu.ifpe.loanhouse.data.model.Casa
 import br.edu.ifpe.loanhouse.data.model.Contrato
 import br.edu.ifpe.loanhouse.data.model.Inquilino
+import br.edu.ifpe.loanhouse.data.repository.CasaRepository
 import br.edu.ifpe.loanhouse.data.repository.ContratoRepository
 import br.edu.ifpe.loanhouse.data.repository.InquilinoRepository
 import br.edu.ifpe.loanhouse.databinding.ActivityInquilinoBinding
 import br.edu.ifpe.loanhouse.databinding.ItemCampoBinding
 import br.edu.ifpe.loanhouse.domain.CampoInquilino
+import br.edu.ifpe.loanhouse.domain.Cobranca
 import br.edu.ifpe.loanhouse.domain.Datas
 import br.edu.ifpe.loanhouse.domain.DadosInquilino
 import br.edu.ifpe.loanhouse.domain.ErroInquilino
@@ -24,6 +27,7 @@ import br.edu.ifpe.loanhouse.domain.Formatos
 import br.edu.ifpe.loanhouse.domain.ValidacaoInquilino
 import br.edu.ifpe.loanhouse.ui.casa.CasaActivity
 import br.edu.ifpe.loanhouse.ui.comum.abrirWhatsApp
+import br.edu.ifpe.loanhouse.ui.comum.ligar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -49,6 +53,9 @@ class InquilinoActivity : AppCompatActivity() {
     private var id = ""
     private var atual: Inquilino? = null
     private var contratosDoInquilino: List<Contrato> = emptyList()
+    private val casasDoInquilino = mutableMapOf<String, Casa>()
+    private val casas = CasaRepository()
+    private var escutaCasa: ListenerRegistration? = null
     private var modo = Modo.VER
     private var salvando = false
 
@@ -64,9 +71,8 @@ class InquilinoActivity : AppCompatActivity() {
         })
         binding.botaoEditar.setOnClickListener { atual?.let { abrirFormulario(Modo.EDITAR, it) } }
         binding.botaoExcluir.setOnClickListener { confirmarExclusao() }
-        binding.botaoWhatsApp.setOnClickListener {
-            atual?.let { abrirWhatsApp(this, it.telefone, getString(R.string.mensagem_inquilino, it.nomeCompleto.substringBefore(' '))) }
-        }
+        binding.botaoWhatsApp.setOnClickListener { atual?.let { abrirWhatsApp(this, it.telefone, mensagemParaInquilino(it)) } }
+        binding.botaoLigar.setOnClickListener { atual?.let { ligar(this, it.telefone) } }
         prepararFormulario()
 
         if (id.isBlank()) {
@@ -99,10 +105,18 @@ class InquilinoActivity : AppCompatActivity() {
             id,
             aoReceber = { lista ->
                 contratosDoInquilino = lista
+                acompanharCasaAtual()
                 atual?.let { if (modo == Modo.VER) mostrar(it) }
             },
             aoFalhar = { },
         )
+    }
+
+    /** Escuta a casa do contrato ativo, para saber se o aluguel está atrasado. */
+    private fun acompanharCasaAtual() {
+        val codigo = contratosDoInquilino.firstOrNull { it.status == "ativo" }?.casaId ?: return
+        if (casasDoInquilino.containsKey(codigo) || escutaCasa != null) return
+        escutaCasa = casas.escutarCasa(codigo, aoReceber = { casa -> casa?.let { casasDoInquilino[codigo] = it } }, aoFalhar = { })
     }
 
     private fun mostrar(i: Inquilino) = with(binding) {
@@ -115,6 +129,7 @@ class InquilinoActivity : AppCompatActivity() {
         val ativo = contratosDoInquilino.firstOrNull { it.status == "ativo" }
         textoCasaAtual.text = ativo?.let { getString(R.string.inquilino_mora_em, it.casaId) } ?: getString(R.string.inquilino_sem_casa)
         botaoWhatsApp.isEnabled = ValidacaoInquilino.telefoneValido(i.telefone)
+        botaoLigar.isEnabled = botaoWhatsApp.isEnabled
 
         listaCampos.removeViews(1, listaCampos.childCount - 1)
         campo(R.string.campo_telefone, i.telefone)
@@ -139,6 +154,17 @@ class InquilinoActivity : AppCompatActivity() {
                 val status = getString(if (c.status == "ativo") R.string.contrato_ativo else R.string.contrato_encerrado)
                 linhaContrato("${c.casaId} • $status", "$periodo • ${Formatos.moeda(c.valorAluguel)}", c.casaId)
             }
+        }
+    }
+
+    /** Se mora numa casa com aluguel atrasado, a mensagem já é a de cobrança. */
+    private fun mensagemParaInquilino(i: Inquilino): String {
+        val ativo = contratosDoInquilino.firstOrNull { it.status == "ativo" }
+        val casa = ativo?.let { c -> casasDoInquilino[c.casaId] }
+        return if (ativo != null && casa != null && (casa.situacao == "atrasada" || casa.aluguelAtrasado == true)) {
+            Cobranca.mensagem(i.nomeCompleto, ativo.casaId, casa.vencimentoAtrasado)
+        } else {
+            getString(R.string.mensagem_inquilino, Cobranca.primeiroNome(i.nomeCompleto))
         }
     }
 
@@ -347,6 +373,7 @@ class InquilinoActivity : AppCompatActivity() {
     override fun onDestroy() {
         escuta?.remove()
         escutaContratos?.remove()
+        escutaCasa?.remove()
         super.onDestroy()
     }
 

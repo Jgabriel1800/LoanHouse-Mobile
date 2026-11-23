@@ -25,15 +25,18 @@ import br.edu.ifpe.loanhouse.data.repository.CasaRepository
 import br.edu.ifpe.loanhouse.data.repository.ContratoRepository
 import br.edu.ifpe.loanhouse.data.repository.InquilinoRepository
 import br.edu.ifpe.loanhouse.databinding.ActivityCasaBinding
+import br.edu.ifpe.loanhouse.databinding.DialogEncerrarBinding
 import br.edu.ifpe.loanhouse.databinding.DialogVincularBinding
 import br.edu.ifpe.loanhouse.databinding.ItemCampoBinding
 import br.edu.ifpe.loanhouse.databinding.ItemMensalidadeBinding
 import br.edu.ifpe.loanhouse.domain.CampoContrato
+import br.edu.ifpe.loanhouse.domain.Cobranca
 import br.edu.ifpe.loanhouse.domain.CampoCasa
 import br.edu.ifpe.loanhouse.domain.CodigoCasa
 import br.edu.ifpe.loanhouse.domain.DadosCasa
 import br.edu.ifpe.loanhouse.domain.DadosContrato
 import br.edu.ifpe.loanhouse.domain.Datas
+import br.edu.ifpe.loanhouse.domain.EncerramentoContrato
 import br.edu.ifpe.loanhouse.domain.ErroCasa
 import br.edu.ifpe.loanhouse.domain.ErroContrato
 import br.edu.ifpe.loanhouse.domain.Formatos
@@ -41,8 +44,11 @@ import br.edu.ifpe.loanhouse.domain.Mensalidade
 import br.edu.ifpe.loanhouse.domain.Mensalidades
 import br.edu.ifpe.loanhouse.domain.Pendencias
 import br.edu.ifpe.loanhouse.domain.StatusMensalidade
+import br.edu.ifpe.loanhouse.domain.TipoPendencia
 import br.edu.ifpe.loanhouse.domain.ValidacaoCasa
 import br.edu.ifpe.loanhouse.domain.ValidacaoContrato
+import br.edu.ifpe.loanhouse.ui.comum.abrirWhatsApp
+import br.edu.ifpe.loanhouse.ui.comum.ligar
 import br.edu.ifpe.loanhouse.ui.comum.mostrarBadge
 import br.edu.ifpe.loanhouse.ui.comum.mostrarPendencias
 import br.edu.ifpe.loanhouse.ui.comum.pintar
@@ -105,6 +111,9 @@ class CasaActivity : AppCompatActivity() {
         binding.botaoEditar.setOnClickListener { casaAtual?.let { abrirFormulario(Modo.EDITAR, it) } }
         binding.botaoExcluir.setOnClickListener { confirmarExclusao() }
         binding.botaoVincular.setOnClickListener { abrirVincular() }
+        binding.botaoWhatsAppCasa.setOnClickListener { casaAtual?.let { abrirWhatsApp(this, telefoneDoInquilino(it), mensagemDeContato(it)) } }
+        binding.botaoLigarCasa.setOnClickListener { casaAtual?.let { ligar(this, telefoneDoInquilino(it)) } }
+        binding.botaoEncerrar.setOnClickListener { abrirEncerrar() }
         binding.botaoVerInquilino.setOnClickListener {
             contrato?.let { startActivity(InquilinoActivity.intent(this, it.inquilinoId)) }
         }
@@ -221,6 +230,9 @@ class CasaActivity : AppCompatActivity() {
         listaMensalidades.removeAllViews()
         botaoVincular.visibility = View.GONE
         botaoVerInquilino.visibility = View.GONE
+        botaoEncerrar.visibility = View.GONE
+        linhaContato.visibility = if (casa.situacao != "vaga" && Cobranca.numeroLigacao(telefoneDoInquilino(casa)) != null) View.VISIBLE else View.GONE
+        botaoWhatsAppCasa.setText(if (estaAtrasada(casa)) R.string.contato_cobrar else R.string.contato_whatsapp)
         tituloMensalidades.visibility = View.GONE
 
         when {
@@ -239,6 +251,7 @@ class CasaActivity : AppCompatActivity() {
                     Formatos.moeda(c.valorAluguel),
                 )
                 botaoVerInquilino.visibility = View.VISIBLE
+                botaoEncerrar.visibility = View.VISIBLE
                 tituloMensalidades.visibility = View.VISIBLE
                 if (mensalidades.isEmpty()) {
                     val vazio = android.widget.TextView(this@CasaActivity)
@@ -248,6 +261,22 @@ class CasaActivity : AppCompatActivity() {
                 }
                 mensalidades.take(MESES_NA_TELA).forEach { linhaMensalidade(it) }
             }
+        }
+    }
+
+    private fun telefoneDoInquilino(casa: Casa): String =
+        contrato?.inquilinoTelefone?.takeIf { it.isNotBlank() } ?: casa.inquilinoTelefone.orEmpty()
+
+    private fun estaAtrasada(casa: Casa): Boolean =
+        mensalidades.any { it.status == StatusMensalidade.ATRASADO } || TipoPendencia.ALUGUEL in Pendencias.listar(casa)
+
+    /** Com aluguel atrasado, a mensagem de cobrança das regras de negócio; senão, só um olá. */
+    private fun mensagemDeContato(casa: Casa): String {
+        val nome = contrato?.inquilinoNome?.takeIf { it.isNotBlank() } ?: casa.inquilinoNome
+        return if (estaAtrasada(casa)) {
+            Cobranca.mensagem(nome, casa.codigo, Mensalidades.vencimentoAtrasado(mensalidades) ?: casa.vencimentoAtrasado)
+        } else {
+            getString(R.string.mensagem_inquilino, Cobranca.primeiroNome(nome).ifBlank { "tudo bem" })
         }
     }
 
@@ -293,6 +322,47 @@ class CasaActivity : AppCompatActivity() {
                     .addOnFailureListener { Toast.makeText(this, R.string.erro_salvar, Toast.LENGTH_LONG).show() }
             }
             .show()
+    }
+
+    /** Janela de encerrar o contrato (saída do inquilino). A casa volta a ficar vaga. */
+    private fun abrirEncerrar() {
+        val c = contrato ?: return
+        val casa = casaAtual
+        val d = DialogEncerrarBinding.inflate(layoutInflater)
+        d.textoEncerrar.text = getString(R.string.encerrar_texto, c.inquilinoNome, c.casaId, Datas.paraBr(c.dataInicio))
+        d.entradaDataFim.setText(Datas.paraBr(Datas.hoje()))
+
+        val dialogo = MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.encerrar_titulo, c.casaId))
+            .setView(d.root)
+            .setNegativeButton(R.string.cancelar, null)
+            .setPositiveButton(R.string.encerrar_confirmar, null)
+            .show()
+        dialogo.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener { botao ->
+            d.campoDataFim.error = null
+            val dados = try {
+                EncerramentoContrato.paraFirestore(
+                    d.entradaDataFim.text.toString(),
+                    c.dataInicio,
+                    d.grupoAlugaria.checkedButtonId == R.id.opcaoSim,
+                    d.entradaComentario.text.toString(),
+                    Datas.hoje(),
+                )
+            } catch (e: IllegalArgumentException) {
+                d.campoDataFim.error = e.message
+                return@setOnClickListener
+            }
+            botao.isEnabled = false
+            contratos.encerrar(c, casa, dados)
+                .addOnSuccessListener {
+                    dialogo.dismiss()
+                    Toast.makeText(this, getString(R.string.encerrar_ok, c.casaId), Toast.LENGTH_LONG).show()
+                }
+                .addOnFailureListener {
+                    botao.isEnabled = true
+                    Toast.makeText(this, R.string.erro_salvar, Toast.LENGTH_LONG).show()
+                }
+        }
     }
 
     /** Janela de vincular: busca os inquilinos e abre o formulário do contrato. */

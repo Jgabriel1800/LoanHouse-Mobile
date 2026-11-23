@@ -116,16 +116,34 @@
                         app:strokeColor="@color/vermelho_borda" />
                 </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/botaoWhatsApp"
-                    style="@style/Botao.Contorno"
+                <!-- Contato: WhatsApp (ACTION_VIEW wa.me) e ligação (ACTION_DIAL) -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="@string/inquilino_whatsapp"
-                    android:textColor="@color/verde"
-                    app:icon="@drawable/ic_whatsapp"
-                    app:iconTint="@color/verde" />
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/botaoWhatsApp"
+                        style="@style/Botao.Contorno"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/contato_whatsapp"
+                        android:textColor="@color/verde"
+                        app:icon="@drawable/ic_whatsapp"
+                        app:iconTint="@color/verde" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/botaoLigar"
+                        style="@style/Botao.Contorno"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:text="@string/contato_ligar"
+                        app:icon="@drawable/ic_telefone" />
+                </LinearLayout>
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"

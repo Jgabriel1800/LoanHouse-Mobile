@@ -12,8 +12,8 @@ android {
         applicationId = "br.edu.ifpe.loanhouse"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -54,6 +54,9 @@ dependencies {
     // ViaCEP: busca o endereço pelo CEP no cadastro da casa
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+
+    // WorkManager: verificação diária de aluguel atrasado e notificação
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 
     testImplementation("junit:junit:4.13.2")
 }

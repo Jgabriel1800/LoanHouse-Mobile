@@ -14,6 +14,7 @@ import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import androidx.core.widget.TextViewCompat
 import br.edu.ifpe.loanhouse.R
+import br.edu.ifpe.loanhouse.domain.Cobranca
 import br.edu.ifpe.loanhouse.databinding.ViewCabecalhoBinding
 import br.edu.ifpe.loanhouse.domain.EstadoCasa
 import br.edu.ifpe.loanhouse.domain.Formatos
@@ -96,12 +97,32 @@ fun ViewCabecalhoBinding.preencher(titulo: String?) {
 
 /** Abre o WhatsApp com a mensagem pronta. Quem envia é sempre o usuário. */
 fun abrirWhatsApp(context: Context, telefone: String, mensagem: String) {
-    var numero = telefone.filter { it.isDigit() }
-    if (numero.length <= 11) numero = "55$numero" // sem código do país: assume Brasil (igual ao site)
+    val numero = Cobranca.numeroWhatsApp(telefone)
+    if (numero == null) {
+        Toast.makeText(context, R.string.sem_telefone, Toast.LENGTH_SHORT).show()
+        return
+    }
     val uri = Uri.parse("https://wa.me/$numero?text=${Uri.encode(mensagem)}")
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, uri))
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(context, R.string.sem_whatsapp, Toast.LENGTH_SHORT).show()
+    }
+}
+
+/**
+ * Abre o discador com o número já digitado (Intent ACTION_DIAL).
+ * Não liga sozinho, então não precisa da permissão CALL_PHONE: a pessoa confirma no discador.
+ */
+fun ligar(context: Context, telefone: String?) {
+    val numero = Cobranca.numeroLigacao(telefone)
+    if (numero == null) {
+        Toast.makeText(context, R.string.sem_telefone, Toast.LENGTH_SHORT).show()
+        return
+    }
+    try {
+        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$numero")))
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.sem_discador, Toast.LENGTH_SHORT).show()
     }
 }

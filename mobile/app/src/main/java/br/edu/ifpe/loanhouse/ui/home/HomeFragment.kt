@@ -13,9 +13,12 @@ import br.edu.ifpe.loanhouse.R
 import br.edu.ifpe.loanhouse.data.model.Casa
 import br.edu.ifpe.loanhouse.data.repository.CasaRepository
 import br.edu.ifpe.loanhouse.databinding.FragmentHomeBinding
+import br.edu.ifpe.loanhouse.domain.Cobranca
 import br.edu.ifpe.loanhouse.domain.Formatos
 import br.edu.ifpe.loanhouse.domain.Pendencias
 import br.edu.ifpe.loanhouse.domain.TipoPendencia
+import br.edu.ifpe.loanhouse.notificacao.AgendaAtrasos
+import br.edu.ifpe.loanhouse.notificacao.NotificacaoAtraso
 import br.edu.ifpe.loanhouse.ui.casa.CasaActivity
 import br.edu.ifpe.loanhouse.ui.casas.CasaAdapter
 import br.edu.ifpe.loanhouse.ui.comum.abrirWhatsApp
@@ -52,6 +55,7 @@ class HomeFragment : Fragment() {
         binding.botaoRelatorios.setOnClickListener { startActivity(Intent(requireContext(), RelatoriosActivity::class.java)) }
         binding.botaoLogout.setOnClickListener { (requireActivity() as MainActivity).sair() }
         binding.botaoExemplos.setOnClickListener { criarExemplos() }
+        binding.botaoVerificarAtrasos.setOnClickListener { verificarAtrasos() }
 
         escuta = repositorio.escutarCasas(
             aoReceber = { casas -> _binding?.let { mostrar(casas) } },
@@ -95,8 +99,11 @@ class HomeFragment : Fragment() {
         val telefone = primeira.inquilinoTelefone
         binding.botaoCobrar.visibility = if (telefone.isNullOrBlank()) View.GONE else View.VISIBLE
         binding.botaoCobrar.setOnClickListener {
-            val nome = primeira.inquilinoNome?.split(" ")?.firstOrNull().orEmpty().ifBlank { "Inquilino" }
-            abrirWhatsApp(requireContext(), telefone.orEmpty(), getString(R.string.mensagem_cobranca, nome, primeira.codigo))
+            abrirWhatsApp(
+                requireContext(),
+                telefone.orEmpty(),
+                Cobranca.mensagem(primeira.inquilinoNome, primeira.codigo, primeira.vencimentoAtrasado),
+            )
         }
     }
 
@@ -106,6 +113,17 @@ class HomeFragment : Fragment() {
         binding.textoMensagem.setText(
             if (erro.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) R.string.casas_sem_permissao else R.string.casas_erro,
         )
+    }
+
+    /** Dispara o Worker na hora. A resposta chega como notificação, igual à verificação das 9h. */
+    private fun verificarAtrasos() {
+        val contexto = requireContext()
+        if (!NotificacaoAtraso.podeNotificar(contexto)) {
+            Toast.makeText(contexto, R.string.notificacao_sem_permissao, Toast.LENGTH_LONG).show()
+            return
+        }
+        AgendaAtrasos.verificarAgora(contexto)
+        Toast.makeText(contexto, R.string.home_verificando, Toast.LENGTH_SHORT).show()
     }
 
     private fun criarExemplos() {

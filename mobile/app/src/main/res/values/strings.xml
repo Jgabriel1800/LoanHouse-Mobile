@@ -35,7 +35,6 @@
     <string name="home_tudo_em_dia_detalhe">Nenhum imóvel tem pendência de aluguel, água, luz ou IPTU. As casas em dia e as vagas ficam na aba Casas.</string>
     <string name="home_criar_exemplos">Criar casas de exemplo</string>
     <string name="home_exemplos_criados">Casas de exemplo criadas.</string>
-    <string name="mensagem_cobranca">Olá, %1$s, tudo bem? Passando pra lembrar do aluguel da casa %2$s.</string>
     <string name="sem_whatsapp">Não foi possível abrir o WhatsApp.</string>
 
     <!-- Casas -->
@@ -141,7 +140,6 @@
     <string name="inquilino_titulo">Ficha do inquilino</string>
     <string name="inquilino_cadastro_titulo">Cadastrar inquilino</string>
     <string name="inquilino_editar_titulo">Editar inquilino</string>
-    <string name="inquilino_whatsapp">Conversar no WhatsApp</string>
     <string name="inquilino_dados">Dados pessoais</string>
     <string name="inquilino_contratos">Contratos</string>
     <string name="inquilino_sem_contratos">Ainda não alugou nenhuma casa</string>
@@ -201,8 +199,65 @@
     <string name="vincular_sem_inquilinos_titulo">Nenhum inquilino cadastrado</string>
     <string name="vincular_sem_inquilinos">Cadastre o inquilino primeiro e depois volte aqui para vincular.</string>
 
+    <!-- Contato (Intents) -->
+    <string name="contato_whatsapp">WhatsApp</string>
+    <string name="contato_cobrar">Cobrar</string>
+    <string name="contato_ligar">Ligar</string>
+    <string name="sem_telefone">Telefone não cadastrado ou inválido.</string>
+    <string name="sem_discador">Este aparelho não tem discador.</string>
+
+    <!-- Notificação de atraso (WorkManager) -->
+    <string name="notificacao_canal">Aluguel atrasado</string>
+    <string name="notificacao_canal_descricao">Aviso diário das casas com aluguel vencido e não pago.</string>
+    <string name="notificacao_sem_permissao">Ative as notificações do LoanHouse nas configurações do celular para receber o aviso de atraso.</string>
+    <string name="home_verificar_atrasos">Verificar atrasos agora</string>
+    <string name="home_verificando">Verificando os aluguéis… o aviso chega como notificação.</string>
+
+    <!-- Encerrar contrato -->
+    <string name="encerrar_botao">Encerrar contrato</string>
+    <string name="encerrar_titulo">Encerrar o contrato da casa %1$s?</string>
+    <string name="encerrar_texto">%1$s mora na casa %2$s desde %3$s. Ao encerrar, a casa volta a ficar vaga e o contrato vai para o histórico.</string>
+    <string name="encerrar_data">Data de saída</string>
+    <string name="encerrar_alugaria">Alugaria de novo para este inquilino?</string>
+    <string name="encerrar_comentario">Comentário final</string>
+    <string name="encerrar_comentario_dica">Como foi a locação (opcional)</string>
+    <string name="encerrar_confirmar">Encerrar</string>
+    <string name="encerrar_ok">Contrato encerrado. A casa %1$s está vaga.</string>
+    <string name="sim">Sim</string>
+    <string name="nao">Não</string>
+
+    <!-- Calendário -->
+    <string name="calendario_mes_anterior">Mês anterior</string>
+    <string name="calendario_proximo_mes">Próximo mês</string>
+    <string name="calendario_resumo">%1$d vencimentos • %2$d atrasados • %3$d eventos</string>
+    <string name="calendario_dia">Dia %1$s</string>
+    <string name="calendario_dia_vazio">Nada marcado para este dia.</string>
+    <string name="calendario_dia_descricao">Dia %1$d, %2$d itens</string>
+    <string name="calendario_vencimento">Aluguel da casa %1$s</string>
+    <string name="calendario_sem_detalhes">Sem detalhes</string>
+    <string name="calendario_novo_evento">Novo evento</string>
+    <string name="legenda_atrasado">Atrasado</string>
+    <string name="legenda_pago">Pago</string>
+    <string name="legenda_a_vencer">A vencer</string>
+    <string name="legenda_evento">Evento</string>
+    <string name="evento_novo_titulo">Novo evento</string>
+    <string name="evento_editar_titulo">Editar evento</string>
+    <string name="evento_titulo">Título</string>
+    <string name="evento_titulo_dica">Ex.: Visita de interessado</string>
+    <string name="evento_tipo">Tipo</string>
+    <string name="evento_visita">Visita</string>
+    <string name="evento_compromisso">Compromisso</string>
+    <string name="evento_data">Data</string>
+    <string name="evento_hora">Hora</string>
+    <string name="evento_hora_dica">14:30</string>
+    <string name="evento_casa">Casa (opcional)</string>
+    <string name="evento_sem_casa">Nenhuma</string>
+    <string name="evento_descricao">Descrição</string>
+    <string name="evento_salvar">Salvar</string>
+    <string name="evento_salvo">Evento salvo.</string>
+    <string name="evento_excluir_titulo">Excluir o evento "%1$s"?</string>
+
     <!-- Telas que chegam nas próximas tasks -->
-    <string name="em_breve_calendario">O calendário e a sincronização com o Google Agenda chegam na task de 23/11.</string>
     <string name="em_breve_recursos">Parceiros e Estoque chegam na task de 26/11.</string>
     <string name="em_breve_relatorios">O relatório mensal em PDF chega na task de 30/11.</string>
     <string name="relatorios_titulo">Relatórios mensais</string>

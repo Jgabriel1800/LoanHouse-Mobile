@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Um dia da grade do calendário: número e até 4 bolinhas (vencimentos e eventos). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/celula"
+    android:layout_width="match_parent"
+    android:layout_height="52dp"
+    android:layout_margin="2dp"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingTop="6dp">
+
+    <TextView
+        android:id="@+id/textoNumero"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/texto"
+        android:textSize="@dimen/texto_base" />
+
+    <LinearLayout
+        android:id="@+id/pontos"
+        android:layout_width="wrap_content"
+        android:layout_height="10dp"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:orientation="horizontal" />
+</LinearLayout>

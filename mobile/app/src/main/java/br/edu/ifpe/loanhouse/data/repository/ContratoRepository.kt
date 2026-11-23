@@ -155,6 +155,69 @@ class ContratoRepository(
         )
     }
 
+    /** Contratos ativos (calendário de vencimentos), em tempo real. */
+    fun escutarContratosAtivos(
+        aoReceber: (List<Contrato>) -> Unit,
+        aoFalhar: (FirebaseFirestoreException) -> Unit,
+    ): ListenerRegistration =
+        db.collection(CONTRATOS).whereEqualTo("status", "ativo").addSnapshotListener { snapshot, erro ->
+            if (erro != null) {
+                aoFalhar(erro)
+                return@addSnapshotListener
+            }
+            aoReceber(snapshot?.documents.orEmpty().mapNotNull { d -> d.toObject(Contrato::class.java)?.apply { id = d.id } })
+        }
+
+    /** Pagamentos de um mês (AAAA-MM) de todos os contratos, para o calendário. */
+    fun escutarPagamentosDoMes(
+        referencia: String,
+        aoReceber: (List<Pagamento>) -> Unit,
+        aoFalhar: (FirebaseFirestoreException) -> Unit,
+    ): ListenerRegistration =
+        db.collection(PAGAMENTOS).whereEqualTo("referencia", referencia).addSnapshotListener { snapshot, erro ->
+            if (erro != null) {
+                aoFalhar(erro)
+                return@addSnapshotListener
+            }
+            aoReceber(snapshot?.documents.orEmpty().mapNotNull { d -> d.toObject(Pagamento::class.java)?.apply { id = d.id } })
+        }
+
+    /**
+     * Encerra o contrato, igual ao encerrarContrato() do site: marca o contrato como encerrado,
+     * deixa a casa vaga (só se ela ainda aponta para este contrato) e guarda no inquilino
+     * se alugaria de novo. Tudo no mesmo lote.
+     */
+    fun encerrar(contrato: Contrato, casa: Casa?, encerramento: Map<String, Any?>): Task<Void> {
+        val lote = db.batch()
+        lote.update(
+            db.collection(CONTRATOS).document(contrato.id),
+            encerramento + mapOf("atualizadoEm" to FieldValue.serverTimestamp()),
+        )
+        if (casa != null && (casa.contratoAtivoId.isNullOrBlank() || casa.contratoAtivoId == contrato.id)) {
+            lote.update(
+                db.collection(CasaRepository.COLECAO).document(contrato.casaId),
+                mapOf(
+                    "codigo" to contrato.casaId,
+                    "situacao" to "vaga",
+                    "contratoAtivoId" to null,
+                    "inquilinoAtualId" to null,
+                    "inquilinoNome" to null,
+                    "inquilinoTelefone" to null,
+                    "aluguelAtrasado" to false,
+                    "vencimentoAtrasado" to null,
+                    "atualizadoEm" to FieldValue.serverTimestamp(),
+                ),
+            )
+        }
+        if (contrato.inquilinoId.isNotBlank()) {
+            lote.update(
+                db.collection(InquilinoRepository.COLECAO).document(contrato.inquilinoId),
+                mapOf("alugariaNovamente" to encerramento["alugariaNovamente"], "atualizadoEm" to FieldValue.serverTimestamp()),
+            )
+        }
+        return lote.commit()
+    }
+
     companion object {
         const val CONTRATOS = "contratos"
         const val PAGAMENTOS = "pagamentos"
