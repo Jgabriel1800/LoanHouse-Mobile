@@ -85,7 +85,13 @@ object Calendario {
     /** Itens de um dia: vencimentos e depois eventos (os sem hora no fim). */
     fun itensDoDia(data: String, vencimentos: List<VencimentoDia>, eventos: List<Evento>): List<ItemDia> =
         vencimentos.filter { it.data == data }.map { ItemDia.Vencimento(it) } +
-            eventos.filter { it.inicio == data }.sortedBy { it.hora?.ifBlank { null } ?: "99:99" }.map { ItemDia.Compromisso(it) }
+            eventos.filter { it.dia == data }.sortedBy { it.hora?.ifBlank { null } ?: "99:99" }.map { ItemDia.Compromisso(it) }
+
+    /** Eventos de um mês (AAAA-MM). */
+    fun eventosDoMes(eventos: List<Evento>, ano: Int, mes: Int): List<Evento> {
+        val ref = referencia(ano, mes)
+        return eventos.filter { it.dia.take(7) == ref }
+    }
 }
 
 /** Campo do formulário de evento com erro. */
@@ -95,26 +101,29 @@ class ErroEvento(val campo: CampoEvento, mensagem: String) : IllegalArgumentExce
 
 object ValidacaoEvento {
 
-    val TIPOS = listOf("visita", "compromisso")
+    /** Mesmos tipos do site (TIPOS_EVENTO em validacao-evento.js). */
+    val TIPOS = listOf("visita", "vistoria", "manutencao", "reuniao", "outro")
     private val HORA = Regex("^([01]?\\d|2[0-3]):([0-5]\\d)$")
 
-    /** "9:5" não, "09:05" sim; "9:30" vira "09:30". Vazio vira null. */
+    /** "9:30" vira "09:30". Vazio vira null. */
     fun normalizarHora(texto: String): String? {
         val t = texto.trim()
         if (t.isEmpty()) return null
-        val m = HORA.matchEntire(t) ?: throw ErroEvento(CampoEvento.HORA, "Informe a hora no formato HH:MM (ex.: 14:30).")
+        val m = HORA.matchEntire(t) ?: throw ErroEvento(CampoEvento.HORA, "Horário inválido. Use o formato HH:MM (00:00 a 23:59).")
         return "%02d:%s".format(Locale.US, m.groupValues[1].toInt(), m.groupValues[2])
     }
 
+    /** Documento igual a normalizarDadosEvento() do site. */
     fun paraFirestore(titulo: String, tipo: String, dataBr: String, hora: String, casaId: String?, descricao: String): Map<String, Any?> {
-        if (titulo.isBlank()) throw ErroEvento(CampoEvento.TITULO, "Informe o título do evento.")
+        val t = titulo.trim()
+        if (t.isEmpty()) throw ErroEvento(CampoEvento.TITULO, "Informe o título do compromisso.")
+        if (t.length < 3) throw ErroEvento(CampoEvento.TITULO, "O título deve ter pelo menos 3 caracteres.")
         val data = Datas.deBr(dataBr) ?: throw ErroEvento(CampoEvento.DATA, "Informe a data no formato DD/MM/AAAA.")
         return mapOf(
-            "titulo" to titulo.trim(),
-            "tipo" to (tipo.takeIf { it in TIPOS } ?: "compromisso"),
-            "inicio" to data,
-            "fim" to data,
+            "titulo" to t,
+            "data" to data,
             "hora" to normalizarHora(hora),
+            "tipo" to (tipo.trim().lowercase().takeIf { it in TIPOS } ?: "visita"),
             "casaId" to casaId?.trim()?.uppercase()?.ifBlank { null },
             "descricao" to descricao.trim().ifBlank { null },
         )

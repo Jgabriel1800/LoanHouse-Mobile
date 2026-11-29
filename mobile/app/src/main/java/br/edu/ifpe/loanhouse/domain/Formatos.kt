@@ -23,4 +23,21 @@ object Formatos {
     /** Nome para mostrar a partir do usuário logado: nome de exibição ou a parte antes do @. */
     fun nomeDoUsuario(nomeExibicao: String?, email: String?): String =
         nomeExibicao?.takeIf { it.isNotBlank() } ?: email.orEmpty().substringBefore("@")
+
+    /** 1 -> "1 evento", 3 -> "3 eventos". */
+    fun contagem(n: Int, singular: String, plural: String): String = "$n ${if (n == 1) singular else plural}"
+
+    /** Unidade de medida no plural quando a quantidade não é 1: "5 unidades", "1 saco", "2,5 metros". */
+    fun unidade(quantidade: Double, unidade: String): String {
+        val u = unidade.trim()
+        if (quantidade == 1.0 || u.isEmpty() || u.endsWith("s")) return u
+        return when {
+            u.endsWith("ão") -> u.dropLast(2) + "ões"
+            u.endsWith("l") -> u.dropLast(1) + "is"
+            u.endsWith("r") || u.endsWith("z") -> u + "es"
+            u.endsWith("m") -> u.dropLast(1) + "ns"
+            u.length <= 2 -> u
+            else -> u + "s"
+        }
+    }
 }

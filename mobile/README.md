@@ -1,82 +1,90 @@
-# App Android (Kotlin)
+# LoanHouse • App Android (Kotlin)
 
-App da disciplina de **Programação para Dispositivos Móveis**. Usa o mesmo Firebase do site (projeto `leanhouse`).
+App da disciplina de **Programação para Dispositivos Móveis** (IFPE Belo Jardim, Engenharia de Software).
+Equipe: João Gabriel, Lucas Matheus Teixeira e Antonio Mário Vidal.
 
-## Como abrir e rodar
+O LoanHouse organiza o aluguel das casas do Marcos e do pai dele: quais casas estão vagas ou alugadas, quem mora em cada uma, quem está com aluguel, água, luz ou IPTU atrasado, e o contato com inquilinos e prestadores de serviço. O app usa **o mesmo banco do site** (Firebase, projeto `leanhouse`), então o que for feito no celular aparece no site na hora, e o contrário também.
 
-1. No Android Studio: **File > Open** e escolha a pasta `mobile/` (não a raiz do repositório).
-2. No Console do Firebase (projeto `leanhouse`), em **Configurações do projeto > Seus apps > Adicionar app > Android**, registre o pacote `br.edu.ifpe.loanhouse` e baixe o `google-services.json`.
-3. Coloque o arquivo em `mobile/app/google-services.json`. **Não faça commit dele** (o `.gitignore` já bloqueia).
-4. Rode no emulador ou no celular. Entre com um usuário que exista no Authentication **e** tenha um documento em `usuarios/{uid}` no Firestore; sem esse documento as regras bloqueiam a leitura das casas.
+## Instalar o APK
+
+1. Baixe o `LoanHouse-1.0.0.apk` na página de releases do repositório (ou peça o arquivo à equipe).
+2. No celular, abra o arquivo e permita "instalar apps desconhecidos" quando o Android pedir.
+3. Entre com o e-mail e a senha de um usuário cadastrado no sistema.
+
+O APK é assinado com a chave de testes do Android Studio. Serve para instalar no celular e apresentar, não para publicar na Play Store.
+
+## O que o app faz
+
+| Aba ou tela | O que mostra |
+| --- | --- |
+| **Login** | Entrada por e-mail e senha (Firebase Authentication), com mensagens de erro claras. |
+| **Home** | Só as casas com pendência (aluguel, água, luz, IPTU), o total em atraso e o botão **Cobrar via WhatsApp**. Botões de **Relatórios** e **Verificar atrasos agora**. |
+| **Casas** (Painel) | Todas as casas separadas por situação: com pendência, alugadas em dia e vagas, com contadores, filtro e aluguel previsto do mês. |
+| **Casa** | Detalhes, cadastro e edição com busca do endereço pelo **CEP (ViaCEP)** e código gerado (ex.: BOA-123). Quadro **Inquilino e pagamentos**: vincular inquilino, mensalidades, registrar pagamento, cobrar no WhatsApp, ligar e encerrar contrato. |
+| **Inquilinos** | Lista com a casa de cada um. Ficha com CPF e RG escondidos, cônjuge, contratos, WhatsApp e ligação. Cadastro e edição. |
+| **Calendário** | O mês em grade com os vencimentos de aluguel (pago, atrasado, a vencer) e os compromissos (visita, vistoria, manutenção, reunião). Criar, editar e excluir compromissos. |
+| **Recursos** | **Parceiros** (eletricista, encanador...) com WhatsApp e ligação, e **Estoque** de materiais com + e − na quantidade e aviso de falta. |
+| **Relatórios** | Previsto, recebido e em atraso no mês, ocupação das casas, aluguel de cada casa e botão para compartilhar o resumo. |
+| **Notificação** | Todo dia às 9h o app confere os aluguéis e avisa quais casas estão atrasadas, mesmo fechado. |
+
+## Como o app cumpre os requisitos da disciplina
+
+| Requisito | Como é atendido |
+| --- | --- |
+| Android + Kotlin | Projeto 100% Kotlin, com Views em XML, ViewBinding e Material 3. |
+| Activities e Fragments | 5 Activities (`LoginActivity`, `MainActivity`, `CasaActivity`, `InquilinoActivity`, `RelatoriosActivity`) e 5 Fragments nas abas (`HomeFragment`, `PainelFragment`, `InquilinosFragment`, `CalendarioFragment`, `RecursosFragment`). |
+| Persistência | Cloud Firestore, com cache offline do próprio SDK: o app abre e mostra os dados mesmo sem internet. |
+| Integração com serviço web | **ViaCEP** (API REST, chamada com Retrofit + Gson) no cadastro da casa, e **Firebase** (Authentication e Firestore em tempo real). |
+| Intents | WhatsApp (`ACTION_VIEW` com `wa.me`), ligação (`ACTION_DIAL`) e compartilhar relatório (`ACTION_SEND`). |
+| Tarefas em segundo plano | **WorkManager**: verificação diária dos aluguéis atrasados com notificação. |
+| Repositório Git | Este repositório, com histórico das entregas. |
+
+## Rodar pelo Android Studio
+
+1. **File > Open** e escolha a pasta `mobile/` (não a raiz do repositório).
+2. Coloque o `google-services.json` do projeto `leanhouse` em `mobile/app/` (peça à equipe; ele não deve ir para o Git).
+3. Rode no emulador ou no celular com o botão **Run**.
+4. Entre com um usuário que exista no Authentication **e** tenha um documento em `usuarios/{uid}` no Firestore. Sem esse documento, as regras do banco bloqueiam a leitura.
 
 Sem o `google-services.json` o projeto não compila. O GitHub Actions usa o secret `GOOGLE_SERVICES_JSON` ou, se ele não existir, o `app/google-services.example.json` (valores falsos, só para compilar).
 
-## Estrutura de telas (layout do Figma)
+### Gerar o APK
+
+- **Build > Build App Bundle(s) / APK(s) > Build APK(s)**, com a variante `release` selecionada em **Build Variants**.
+- O arquivo sai em `mobile/app/build/outputs/apk/release/app-release.apk`.
+
+### Testes
+
+Os testes unitários ficam em `app/src/test` e cobrem as regras de negócio (pacote `domain`): código da casa, pendências, validações, mensalidades, calendário, cobrança, parceiros, estoque e relatório. Para rodar: abra um arquivo de teste e clique na seta verde ao lado da classe, ou rode a tarefa Gradle `testDebugUnitTest`.
+
+## Como as regras foram feitas
+
+As regras são as mesmas do site, portadas de JavaScript para Kotlin no pacote `domain`, sem código de Android, para dar para testar:
+
+- **Pendências e ordenação** (`Pendencias.kt`): de `web/js/utils/situacao.js`.
+- **Código da casa** (`CodigoCasa.kt`): 3 primeiras letras do bairro + número; se já existir, `-2`, `-3`.
+- **Mensalidades** (`Mensalidades.kt`): vencem no dia do contrato (ou no último dia do mês); o dia do vencimento ainda conta como em dia. A casa fica `atrasada` se alguma mensalidade vencida não foi paga.
+- **Pagamento**: grava `pagamentos/{contratoId}_{AAAA-MM}` e recalcula a situação da casa no mesmo lote.
+- **Cobrança** (`Cobranca.kt`): "Olá, {primeiro nome}, tudo bem? Passando pra lembrar do aluguel da casa {código}, que venceu no dia {DD/MM}."
+- **Eventos, parceiros e estoque**: mesmos campos e validações de `validacao-evento.js`, `validacao-parceiro.js` e `validacao-estoque.js`. O + e − do estoque usa transação, como no site.
+
+## Estrutura de telas
 
 ```
-LoginActivity                    login só por e-mail (Firebase Authentication)
+LoginActivity                    login por e-mail (Firebase Authentication)
    │  login ok
    ▼
-MainActivity                     navegação inferior com 5 abas
-   ├── HomeFragment              SÓ as casas com pendência + alerta "Cobrar via WhatsApp"
-   │      └── Relatórios ──────► RelatoriosActivity (conteúdo na task de 30/11)
+MainActivity                     navegação inferior com 5 abas; agenda o WorkManager
+   ├── HomeFragment              casas com pendência + Cobrar via WhatsApp + Verificar atrasos
+   │      └── Relatórios ──────► RelatoriosActivity (totais do mês e compartilhar)
    ├── PainelFragment            aba Casas: contadores e lista por situação
-   │      │                       (Com pendência → Alugadas em dia → Vagas), com filtro
-   │      ├── card ────────────► CasaActivity (detalhes, editar e excluir)
+   │      ├── card ────────────► CasaActivity (detalhes, editar, excluir, contrato e pagamentos)
    │      └── Cadastrar Casa ──► CasaActivity (formulário com ViaCEP e código gerado)
-   ├── InquilinosFragment        lista de inquilinos, com a casa onde cada um mora
-   │      ├── card ────────────► InquilinoActivity (ficha, editar, excluir, WhatsApp, contratos)
-   │      └── Cadastrar ───────► InquilinoActivity (formulário com cônjuge)
-   ├── EmBreveFragment           Calendário + Google Agenda (23/11)
-   └── EmBreveFragment           Recursos: Parceiros e Estoque (26/11)
+   ├── InquilinosFragment        lista de inquilinos com a casa de cada um
+   │      └── card / Cadastrar ► InquilinoActivity (ficha, formulário, WhatsApp, ligar)
+   ├── CalendarioFragment        vencimentos e compromissos do mês
+   └── RecursosFragment          Parceiros (WhatsApp e ligar) e Estoque (+ e −)
 ```
-
-A regra de pendências (aluguel, água, luz, IPTU) e a ordenação estão em `domain/Pendencias.kt`, portadas de `listarPendenciasCasa` e `ordenarCasasPorPrioridade` do site (`web/js/utils/situacao.js`). Os testes em `app/src/test` usam os mesmos casos do `web/tests/regras.test.js`.
-
-## Cadastro da casa (CasaActivity)
-
-1. Na aba Casas, toque em **Cadastrar Casa**.
-2. Digite o CEP. Com 8 números o app busca sozinho no ViaCEP (`data/remote/ViaCep.kt`, com Retrofit) e preenche rua, bairro, cidade e UF. CEP geral de cidade pequena vem sem rua e bairro, e aí o app pede para digitar. Para testar, use um CEP de rua, como 55150-010 (Centro de Belo Jardim).
-3. Ao digitar bairro e número, aparece a prévia do código (ex.: **BOA-123**). Se já existir uma casa com esse código, ela é salva como **BOA-123-2**, igual ao site (`codigoDisponivel`).
-4. A casa é gravada em `casas/{codigo}` com os mesmos campos do site. A validação (`domain/ValidacaoCasa.kt`) é a mesma do `web/js/utils/validacao-casa.js`.
-5. Em uma casa aberta, **Editar** abre o mesmo formulário preenchido. O código não muda na edição, porque é o ID do documento.
-
-## Inquilinos, contrato e pagamentos
-
-- **Aba Inquilinos** (`InquilinosFragment`): todos os inquilinos em ordem alfabética, com a casa onde cada um mora.
-- **InquilinoActivity**: ficha com CPF escondido (igual ao site), cônjuge, contratos e WhatsApp; cadastro e edição com as validações de `web/js/utils/validacao-inquilino.js`. Não deixa excluir quem tem contrato ativo.
-- **Vincular inquilino à casa**: na casa vaga, o quadro "Inquilino e pagamentos" tem o botão **Vincular inquilino**. Ele cria o documento em `contratos` e marca a casa como alugada no mesmo lote, igual ao `criarContrato()` do site.
-- **Registrar pagamento**: o mesmo quadro lista as mensalidades do contrato (`domain/Mensalidades.kt`). A mensalidade de cada mês vence no dia do contrato (ou no último dia do mês). Ao registrar, o app grava `pagamentos/{contratoId}_{AAAA-MM}` com `status = pago` e recalcula a situação da casa na hora: com alguma mensalidade vencida e não paga ela fica `atrasada`, senão `alugada`.
-
-## Contato com o inquilino (Intents)
-
-- **WhatsApp**: `Intent.ACTION_VIEW` com o link `https://wa.me/55{DDD}{número}?text=...`. Com aluguel atrasado, a mensagem já vem pronta, como em `docs/regras-de-negocio.md`: "Olá, {primeiro nome}, tudo bem? Passando pra lembrar do aluguel da casa {código}, que venceu no dia {DD/MM}."
-- **Ligar**: `Intent.ACTION_DIAL` com `tel:`. Abre o discador com o número digitado, então não precisa da permissão `CALL_PHONE`.
-- Os botões ficam na ficha do inquilino e no quadro "Inquilino e pagamentos" da casa. A Home continua com o botão de cobrança no alerta vermelho.
-
-## Notificação de atraso (WorkManager)
-
-- `notificacao/VerificacaoAtrasoWorker` roda todo dia por volta das 9h (horário de Recife), só com internet, mesmo com o app fechado (`AgendaAtrasos.agendar`, chamado ao abrir a MainActivity).
-- Ele faz a mesma conta da verificação diária do site: monta as mensalidades de cada contrato ativo, acerta a situação da casa no Firestore (alugada ou atrasada) e mostra a notificação "N casas com aluguel atrasado". Tocar nela abre a Home.
-- A partir do Android 13 o app pede a permissão de notificação na primeira vez.
-- Para testar na hora: botão **Verificar atrasos agora** no fim da Home.
-- Ao sair da conta, o agendamento é cancelado.
-
-## Calendário
-
-- Aba **Calendário** (`ui/calendario/CalendarioFragment`): o mês em grade, com setas para trocar de mês.
-- **Vencimentos**: calculados dos contratos ativos e dos pagamentos do mês (`domain/Calendario.kt`), com as mesmas regras das mensalidades. As bolinhas indicam atrasado (vermelho), pago (verde) e a vencer (azul). Tocar no vencimento abre a casa.
-- **Eventos**: coleção `eventos` (visitas e compromissos), com criar, editar e excluir. Campos: `titulo`, `tipo` (visita ou compromisso), `inicio` e `fim` (AAAA-MM-DD), `hora` (HH:MM, opcional), `casaId` (opcional) e `descricao`.
-
-## Encerrar contrato
-
-No quadro "Inquilino e pagamentos" da casa, **Encerrar contrato** faz o mesmo que o `encerrarContrato()` do site: marca o contrato como encerrado, deixa a casa vaga e guarda no inquilino se alugaria de novo. Sem comentário escrito, fica "Contrato encerrado pelo app em DD/MM/AAAA."
-
-## Conferindo a conexão com o Firebase
-
-1. Na versão de teste (Run no Android Studio), a tela de login mostra em verde **"Conectado ao Firebase: leanhouse"**. Isso confirma que o `google-services.json` foi lido.
-2. Depois do login, a Home mostra **"Tudo em dia!"** se a leitura do Firestore funcionou. Se aparecer o aviso de acesso, falta o documento `usuarios/{uid}` (veja o passo 4 acima).
-3. Com o banco vazio, a Home mostra o botão **"Criar casas de exemplo"** (só na versão de teste). Ele grava 5 casas inventadas na coleção `casas`, com os mesmos campos do site, para as telas terem o que mostrar.
 
 ## Pacotes
 
@@ -86,34 +94,27 @@ app/src/main/java/br/edu/ifpe/loanhouse/
 │   ├── login/        LoginActivity
 │   ├── main/         MainActivity
 │   ├── home/         HomeFragment
-│   ├── painel/       PainelFragment, PainelAdapter (aba Casas, por situação)
+│   ├── painel/       PainelFragment, PainelAdapter
 │   ├── casas/        CasaAdapter (card usado na Home e no Painel)
-│   ├── casa/         CasaActivity (detalhes, cadastro, edição, contrato e pagamentos)
+│   ├── casa/         CasaActivity
 │   ├── inquilinos/   InquilinosFragment, InquilinoAdapter
 │   ├── inquilino/    InquilinoActivity
 │   ├── calendario/   CalendarioFragment, DiaAdapter
-├── notificacao/      VerificacaoAtrasoWorker, VerificacaoAtrasos, AgendaAtrasos, NotificacaoAtraso
+│   ├── recursos/     RecursosFragment
 │   ├── relatorios/   RelatoriosActivity
-│   ├── embreve/      EmBreveFragment (abas das próximas tasks)
-│   └── comum/        cabeçalho, badges, cores por estado, WhatsApp
+│   └── comum/        cabeçalho, badges, cores por situação, Intents de WhatsApp e ligação
+├── notificacao/      VerificacaoAtrasoWorker, VerificacaoAtrasos, AgendaAtrasos, NotificacaoAtraso
 ├── data/
-│   ├── model/        Casa, Inquilino, Contrato, Pagamento, Evento (mesmos campos do site)
+│   ├── model/        Casa, Inquilino, Contrato, Pagamento, Evento, Parceiro, ItemEstoque
 │   ├── remote/       ViaCep (Retrofit + Gson)
-│   └── repository/   CasaRepository, InquilinoRepository, ContratoRepository, EventoRepository
-└── domain/           Pendencias, CodigoCasa, ValidacaoCasa, Painel, ValidacaoInquilino,
-                      Mensalidades (e ValidacaoContrato), Cobranca, Atrasos, Calendario, Datas, Formatos
+│   └── repository/   Casa, Inquilino, Contrato, Evento e Recursos (Firestore em tempo real)
+└── domain/           regras de negócio puras (testadas em app/src/test)
 ```
 
-## Como o app cumpre os requisitos da disciplina
+## Coleções do Firestore usadas
 
-| Requisito | Como é atendido |
-| --- | --- |
-| 2. Android + Kotlin | Projeto 100% Kotlin |
-| 3. Activities e Fragments | `LoginActivity`, `MainActivity`, `CasaActivity`, `InquilinoActivity` e `RelatoriosActivity`, com os Fragments `HomeFragment`, `PainelFragment`, `InquilinosFragment`, `CalendarioFragment` e `EmBreveFragment` |
-| 4. Persistência | Cloud Firestore (remoto, com cache offline do próprio SDK) |
-| 5. Serviço web | Firebase Authentication e Firestore, e a API REST do ViaCEP via Retrofit |
-| 6. Repositório Git | Este repositório, com acesso do professor |
+`casas`, `inquilinos`, `contratos`, `pagamentos`, `eventos`, `parceiros`, `estoque` e `usuarios` (só leitura, para as regras de acesso). O modelo completo está em `docs/modelagem-banco.md` no repositório do site.
 
 ## Versões
 
-Android Gradle Plugin 8.5.2 · Kotlin 1.9.24 · Gradle 8.7 · compileSdk/targetSdk 34 · minSdk 24 · Firebase BoM 33.1.2 · Material 1.12.0 · Retrofit 2.11.0 · WorkManager 2.9.1
+Android Gradle Plugin 8.5.2 · Kotlin 1.9.24 · Gradle 8.7 · compileSdk/targetSdk 34 · minSdk 24 (Android 7.0) · Firebase BoM 33.1.2 · Material 1.12.0 · Retrofit 2.11.0 · WorkManager 2.9.1

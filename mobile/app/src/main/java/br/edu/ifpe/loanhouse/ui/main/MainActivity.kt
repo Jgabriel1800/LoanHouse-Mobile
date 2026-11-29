@@ -13,7 +13,7 @@ import br.edu.ifpe.loanhouse.databinding.ActivityMainBinding
 import br.edu.ifpe.loanhouse.notificacao.AgendaAtrasos
 import br.edu.ifpe.loanhouse.notificacao.NotificacaoAtraso
 import br.edu.ifpe.loanhouse.ui.calendario.CalendarioFragment
-import br.edu.ifpe.loanhouse.ui.embreve.EmBreveFragment
+import br.edu.ifpe.loanhouse.ui.recursos.RecursosFragment
 import br.edu.ifpe.loanhouse.ui.home.HomeFragment
 import br.edu.ifpe.loanhouse.ui.inquilinos.InquilinosFragment
 import br.edu.ifpe.loanhouse.ui.login.LoginActivity
@@ -62,7 +62,7 @@ class MainActivity : AppCompatActivity() {
             R.id.nav_casas -> PainelFragment()
             R.id.nav_inquilinos -> InquilinosFragment()
             R.id.nav_calendario -> CalendarioFragment()
-            R.id.nav_recursos -> EmBreveFragment.novo(R.string.nav_recursos, R.string.em_breve_recursos, R.drawable.ic_recursos)
+            R.id.nav_recursos -> RecursosFragment()
             else -> HomeFragment()
         }
         supportFragmentManager.beginTransaction()

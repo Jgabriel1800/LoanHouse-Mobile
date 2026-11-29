@@ -60,6 +60,7 @@ class CalendarioFragment : Fragment() {
 
     private var contratos: List<Contrato> = emptyList()
     private var pagamentos: List<Pagamento> = emptyList()
+    private var todosEventos: List<Evento> = emptyList()
     private var eventos: List<Evento> = emptyList()
     private var casas: List<Casa> = emptyList()
     private var vencimentos: List<VencimentoDia> = emptyList()
@@ -101,6 +102,16 @@ class CalendarioFragment : Fragment() {
             aoFalhar = { },
         )
         escutaCasas = casasRepo.escutarCasas(aoReceber = { casas = it }, aoFalhar = { })
+        escutaEventos = eventosRepo.escutarTodos(
+            aoReceber = { lista ->
+                todosEventos = lista
+                _binding?.let {
+                    binding.progresso.visibility = View.GONE
+                    mostrar()
+                }
+            },
+            aoFalhar = { _binding?.let { binding.progresso.visibility = View.GONE } },
+        )
         escutarMes()
     }
 
@@ -116,9 +127,7 @@ class CalendarioFragment : Fragment() {
     /** Troca os listeners de pagamentos e eventos para o mês mostrado. */
     private fun escutarMes() {
         escutaPagamentos?.remove()
-        escutaEventos?.remove()
         pagamentos = emptyList()
-        eventos = emptyList()
         mostrar()
         escutaPagamentos = contratosRepo.escutarPagamentosDoMes(
             Calendario.referencia(ano, mes),
@@ -128,25 +137,19 @@ class CalendarioFragment : Fragment() {
             },
             aoFalhar = { },
         )
-        escutaEventos = eventosRepo.escutarPeriodo(
-            Calendario.data(ano, mes, 1),
-            Calendario.data(ano, mes, Datas.diasNoMes(ano, mes)),
-            aoReceber = { lista ->
-                eventos = lista
-                _binding?.let {
-                    binding.progresso.visibility = View.GONE
-                    mostrar()
-                }
-            },
-            aoFalhar = { _binding?.let { binding.progresso.visibility = View.GONE } },
-        )
     }
 
     private fun mostrar() {
         vencimentos = Calendario.vencimentosDoMes(contratos, pagamentos, ano, mes, hoje)
+        eventos = Calendario.eventosDoMes(todosEventos, ano, mes)
         binding.textoMes.text = Calendario.nomeMes(ano, mes)
         val atrasados = vencimentos.count { it.status == StatusMensalidade.ATRASADO }
-        binding.textoResumoMes.text = getString(R.string.calendario_resumo, vencimentos.size, atrasados, eventos.size)
+        binding.textoResumoMes.text = getString(
+            R.string.calendario_resumo,
+            Formatos.contagem(vencimentos.size, "vencimento", "vencimentos"),
+            Formatos.contagem(atrasados, "atrasado", "atrasados"),
+            Formatos.contagem(eventos.size, "evento", "eventos"),
+        )
 
         adapter.submitList(
             Calendario.grade(ano, mes).mapIndexed { i, dia ->
@@ -166,7 +169,7 @@ class CalendarioFragment : Fragment() {
 
     private fun pontosDo(data: String): List<Int> =
         vencimentos.filter { it.data == data }.map { corDo(it.status) } +
-            eventos.filter { it.inicio == data }.map { R.color.texto }
+            eventos.filter { it.dia == data }.map { R.color.texto }
 
     private fun corDo(status: StatusMensalidade) = when (status) {
         StatusMensalidade.PAGO -> R.color.verde
@@ -217,7 +220,7 @@ class CalendarioFragment : Fragment() {
     private fun linhaEvento(e: Evento) {
         val b = ItemEventoDiaBinding.inflate(layoutInflater, binding.listaDia, false)
         val cor = ContextCompat.getColor(requireContext(), R.color.texto)
-        b.iconeItem.setImageResource(if (e.tipo == "visita") R.drawable.ic_pessoa else R.drawable.ic_calendario)
+        b.iconeItem.setImageResource(if (e.tipo == "visita") R.drawable.ic_pessoa else if (e.tipo == "manutencao") R.drawable.ic_recursos else R.drawable.ic_calendario)
         b.iconeItem.imageTintList = ColorStateList.valueOf(cor)
         b.textoTitulo.text = e.titulo
         b.textoDetalhe.text = listOfNotNull(
@@ -225,7 +228,7 @@ class CalendarioFragment : Fragment() {
             e.casaId?.ifBlank { null },
             e.descricao?.ifBlank { null },
         ).joinToString(" • ").ifBlank { getString(R.string.calendario_sem_detalhes) }
-        b.textoStatus.setText(if (e.tipo == "visita") R.string.evento_visita else R.string.evento_compromisso)
+        b.textoStatus.setText(rotuloTipo(e.tipo))
         selo(b, cor, R.color.cinza_fundo)
         b.cartaoItem.setOnClickListener { abrirEvento(e) }
         binding.listaDia.addView(b.root)
@@ -249,8 +252,8 @@ class CalendarioFragment : Fragment() {
         d.entradaCasa.setOnItemClickListener { _, _, posicao, _ -> casaEscolhida = if (posicao == 0) null else opcoesCasa[posicao] }
 
         d.entradaTitulo.setText(e?.titulo.orEmpty())
-        d.grupoTipo.check(if (e?.tipo == "compromisso") R.id.tipoCompromisso else R.id.tipoVisita)
-        d.entradaData.setText(Datas.paraBr(e?.inicio ?: selecionado))
+        d.grupoTipo.check(chipDoTipo(e?.tipo))
+        d.entradaData.setText(Datas.paraBr(e?.dia?.ifBlank { null } ?: selecionado))
         d.entradaHora.setText(e?.hora.orEmpty())
         d.entradaDescricao.setText(e?.descricao.orEmpty())
 
@@ -267,7 +270,7 @@ class CalendarioFragment : Fragment() {
             val dados = try {
                 ValidacaoEvento.paraFirestore(
                     d.entradaTitulo.text.toString(),
-                    if (d.grupoTipo.checkedButtonId == R.id.tipoCompromisso) "compromisso" else "visita",
+                    tipoDoChip(d.grupoTipo.checkedChipId),
                     d.entradaData.text.toString(),
                     d.entradaHora.text.toString(),
                     casaEscolhida,
@@ -287,7 +290,7 @@ class CalendarioFragment : Fragment() {
                     dialogo.dismiss()
                     context?.let { Toast.makeText(it, R.string.evento_salvo, Toast.LENGTH_SHORT).show() }
                     // Pula para o dia do evento, para ele aparecer na lista
-                    val data = dados["inicio"] as String
+                    val data = dados["data"] as String
                     if (data.take(7) != Calendario.referencia(ano, mes)) {
                         ano = data.take(4).toInt()
                         mes = data.substring(5, 7).toInt()
@@ -303,6 +306,30 @@ class CalendarioFragment : Fragment() {
                     context?.let { Toast.makeText(it, R.string.erro_salvar, Toast.LENGTH_LONG).show() }
                 }
         }
+    }
+
+    private fun rotuloTipo(tipo: String) = when (tipo) {
+        "vistoria" -> R.string.evento_vistoria
+        "manutencao" -> R.string.evento_manutencao
+        "reuniao" -> R.string.evento_reuniao
+        "visita" -> R.string.evento_visita
+        else -> R.string.evento_outro
+    }
+
+    private fun chipDoTipo(tipo: String?) = when (tipo) {
+        "vistoria" -> R.id.tipoVistoria
+        "manutencao" -> R.id.tipoManutencao
+        "reuniao" -> R.id.tipoReuniao
+        "outro", "compromisso" -> R.id.tipoOutro
+        else -> R.id.tipoVisita
+    }
+
+    private fun tipoDoChip(id: Int) = when (id) {
+        R.id.tipoVistoria -> "vistoria"
+        R.id.tipoManutencao -> "manutencao"
+        R.id.tipoReuniao -> "reuniao"
+        R.id.tipoOutro -> "outro"
+        else -> "visita"
     }
 
     private fun confirmarExclusao(e: Evento) {

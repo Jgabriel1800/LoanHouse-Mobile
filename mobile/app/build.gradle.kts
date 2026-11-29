@@ -12,13 +12,16 @@ android {
         applicationId = "br.edu.ifpe.loanhouse"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
+            // APK da entrega e do pitch: assinado com a chave de debug do Android Studio,
+            // para instalar direto no celular (não é para a Play Store).
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

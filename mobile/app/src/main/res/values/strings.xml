@@ -229,7 +229,7 @@
     <!-- Calendário -->
     <string name="calendario_mes_anterior">Mês anterior</string>
     <string name="calendario_proximo_mes">Próximo mês</string>
-    <string name="calendario_resumo">%1$d vencimentos • %2$d atrasados • %3$d eventos</string>
+    <string name="calendario_resumo">%1$s • %2$s • %3$s</string>
     <string name="calendario_dia">Dia %1$s</string>
     <string name="calendario_dia_vazio">Nada marcado para este dia.</string>
     <string name="calendario_dia_descricao">Dia %1$d, %2$d itens</string>
@@ -246,7 +246,10 @@
     <string name="evento_titulo_dica">Ex.: Visita de interessado</string>
     <string name="evento_tipo">Tipo</string>
     <string name="evento_visita">Visita</string>
-    <string name="evento_compromisso">Compromisso</string>
+    <string name="evento_vistoria">Vistoria</string>
+    <string name="evento_manutencao">Manutenção</string>
+    <string name="evento_reuniao">Reunião</string>
+    <string name="evento_outro">Outro</string>
     <string name="evento_data">Data</string>
     <string name="evento_hora">Hora</string>
     <string name="evento_hora_dica">14:30</string>
@@ -257,8 +260,52 @@
     <string name="evento_salvo">Evento salvo.</string>
     <string name="evento_excluir_titulo">Excluir o evento "%1$s"?</string>
 
+    <!-- Recursos: parceiros e estoque -->
+    <string name="recursos_parceiros">Parceiros</string>
+    <string name="recursos_estoque">Estoque</string>
+    <string name="recursos_parceiros_n">Parceiros (%1$d)</string>
+    <string name="recursos_estoque_n">Estoque (%1$d)</string>
+    <string name="recursos_nada_encontrado">Nada encontrado com essa busca.</string>
+    <string name="recursos_erro">Não foi possível carregar os recursos.</string>
+    <string name="recursos_salvo">Salvo.</string>
+    <string name="recursos_excluir_titulo">Excluir %1$s?</string>
+    <string name="parceiros_resumo">%1$s de serviço em %2$s</string>
+    <string name="parceiros_buscar">Buscar por nome, serviço ou telefone</string>
+    <string name="parceiros_novo">Novo parceiro</string>
+    <string name="parceiros_editar">Editar parceiro</string>
+    <string name="parceiros_vazio">Nenhum parceiro cadastrado ainda.</string>
+    <string name="parceiro_nome">Nome</string>
+    <string name="parceiro_servico">Serviço</string>
+    <string name="parceiro_servico_dica">Ex.: Eletricista</string>
+    <string name="parceiro_observacoes">Observações</string>
+    <string name="mensagem_parceiro">Olá, %1$s, tudo bem? Preciso de um serviço em uma das casas.</string>
+    <string name="estoque_resumo">%1$s • %2$d em falta</string>
+    <string name="estoque_buscar">Buscar material</string>
+    <string name="estoque_novo">Novo material</string>
+    <string name="estoque_editar">Editar material</string>
+    <string name="estoque_vazio">Nenhum material no estoque ainda.</string>
+    <string name="estoque_em_falta">Em falta</string>
+    <string name="estoque_quantidade">%1$s %2$s</string>
+    <string name="estoque_tirar">Tirar 1</string>
+    <string name="estoque_colocar">Colocar 1</string>
+    <string name="estoque_nome">Material</string>
+    <string name="estoque_nome_dica">Ex.: Cimento</string>
+    <string name="estoque_quantidade_rotulo">Quantidade</string>
+    <string name="estoque_quantidade_dica">Ex.: 10 ou 2,5</string>
+    <string name="estoque_unidade">Unidade</string>
+    <string name="estoque_unidade_dica">Ex.: saco</string>
+
     <!-- Telas que chegam nas próximas tasks -->
-    <string name="em_breve_recursos">Parceiros e Estoque chegam na task de 26/11.</string>
-    <string name="em_breve_relatorios">O relatório mensal em PDF chega na task de 30/11.</string>
+    <string name="relatorio_previsto">Previsto</string>
+    <string name="relatorio_recebido">Recebido</string>
+    <string name="relatorio_atraso">Em atraso</string>
+    <string name="relatorio_ocupacao">Ocupação</string>
+    <string name="relatorio_ocupacao_valor">%1$d de %2$d (%3$d%%)</string>
+    <string name="relatorio_compartilhar">Compartilhar resumo</string>
+    <string name="relatorio_assunto">LoanHouse: relatório de %1$s</string>
+    <string name="relatorio_por_casa">Aluguel de cada casa</string>
+    <string name="relatorio_linha">%1$s • %2$s</string>
+    <string name="relatorio_linha_detalhe">%1$s • vence %2$s</string>
+    <string name="relatorio_vazio">Nenhum aluguel neste mês.</string>
     <string name="relatorios_titulo">Relatórios mensais</string>
 </resources>

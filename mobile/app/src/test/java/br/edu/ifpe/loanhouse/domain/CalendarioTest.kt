@@ -55,20 +55,25 @@ class CalendarioTest {
     fun itensDoDiaVencimentoPrimeiroEventosPorHora() {
         val v = VencimentoDia("2026-12-05", "COH-135", "Antonio", 950.0, StatusMensalidade.PENDENTE)
         val eventos = listOf(
-            Evento(id = "a", titulo = "Sem hora", inicio = "2026-12-05"),
-            Evento(id = "b", titulo = "Tarde", inicio = "2026-12-05", hora = "14:00"),
+            Evento(id = "a", titulo = "Sem hora", data = "2026-12-05"),
+            Evento(id = "b", titulo = "Tarde", data = "2026-12-05", hora = "14:00"),
+            // Evento antigo, gravado com "inicio" em vez de "data"
             Evento(id = "c", titulo = "Manhã", inicio = "2026-12-05", hora = "09:00"),
-            Evento(id = "d", titulo = "Outro dia", inicio = "2026-12-06"),
+            Evento(id = "d", titulo = "Outro dia", data = "2026-12-06"),
         )
         val itens = Calendario.itensDoDia("2026-12-05", listOf(v), eventos)
         assertTrue(itens[0] is ItemDia.Vencimento)
         assertEquals(listOf("Manhã", "Tarde", "Sem hora"), itens.drop(1).map { (it as ItemDia.Compromisso).e.titulo })
+        assertEquals(listOf("a", "b", "c", "d"), Calendario.eventosDoMes(eventos, 2026, 12).map { it.id })
+        assertEquals(0, Calendario.eventosDoMes(eventos, 2026, 11).size)
     }
 
     @Test
     fun validacaoDoEvento() {
-        val doc = ValidacaoEvento.paraFirestore("Visita", "visita", "24/11/2026", "9:30", "coh-135", "")
-        assertEquals("2026-11-24", doc["inicio"])
+        val doc = ValidacaoEvento.paraFirestore("Visita", "VISTORIA", "24/11/2026", "9:30", "coh-135", "")
+        assertEquals("2026-11-24", doc["data"])
+        assertEquals("vistoria", doc["tipo"])
+        assertEquals("visita", ValidacaoEvento.paraFirestore("Reunião", "compromisso", "24/11/2026", "", null, "")["tipo"])
         assertEquals("09:30", doc["hora"])
         assertEquals("COH-135", doc["casaId"])
         assertNull(doc["descricao"])
@@ -78,8 +83,9 @@ class CalendarioTest {
             e.campo
         }
         assertEquals(CampoEvento.TITULO, campo(" ", "24/11/2026", ""))
-        assertEquals(CampoEvento.DATA, campo("X", "31/11/2026", ""))
-        assertEquals(CampoEvento.HORA, campo("X", "24/11/2026", "25:00"))
+        assertEquals(CampoEvento.TITULO, campo("Oi", "24/11/2026", ""))
+        assertEquals(CampoEvento.DATA, campo("Visita", "31/11/2026", ""))
+        assertEquals(CampoEvento.HORA, campo("Visita", "24/11/2026", "25:00"))
     }
 
     @Test
