@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Card de casa do Figma, o mesmo na Home e na aba Casas (igual ao cartao-casa.js do site). -->
+<!--
+  Card de casa compacto, o mesmo na Home e na aba Casas.
+  Mostra só o que a pessoa usa para decidir (código, bairro e morador, valor e pendências).
+  O card inteiro é tocável e abre a CasaActivity com endereço, contrato e pagamentos.
+-->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cartaoCasa"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="8dp"
+    android:clickable="true"
+    android:contentDescription="@string/abrir_detalhes"
+    android:focusable="true"
     app:cardBackgroundColor="@color/fundo"
     app:cardCornerRadius="@dimen/raio"
     app:cardElevation="0dp"
@@ -16,96 +23,85 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="@dimen/espaco">
+        android:gravity="center_vertical"
+        android:minHeight="72dp"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="10dp">
+
+        <ImageView
+            android:id="@+id/iconeCasa"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_casa" />
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-            <ImageView
-                android:id="@+id/iconeCasa"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_casa" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
+                <TextView
+                    android:id="@+id/textoCodigo"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/texto"
+                    android:textSize="@dimen/texto_grande"
+                    android:textStyle="bold"
+                    tools:text="SAO-123" />
+
+                <TextView
+                    android:id="@+id/textoValor"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:textColor="@color/texto"
+                    android:textSize="@dimen/texto_base"
+                    android:textStyle="bold"
+                    tools:text="R$ 1.200,00" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/badgeSituacao"
-                android:layout_width="wrap_content"
+                android:id="@+id/textoBairro"
+                style="@style/Texto.Corpo"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:drawablePadding="6dp"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textSize="@dimen/texto_pequeno"
+                tools:text="São Pedro • João Carlos da Silva" />
+
+            <TextView
+                android:id="@+id/textoPendencias"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:drawablePadding="4dp"
                 android:gravity="center_vertical"
-                android:paddingStart="10dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="6dp"
-                android:textSize="@dimen/texto_base"
+                android:maxLines="2"
+                android:textSize="@dimen/texto_pequeno"
                 android:textStyle="bold"
-                tools:text="Alugada" />
+                tools:text="Aluguel Não Pago, IPTU Pendente" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/textoCodigo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/texto"
-            android:textSize="@dimen/texto_codigo"
-            android:textStyle="bold"
-            tools:text="SAO-123" />
-
-        <TextView
-            android:id="@+id/textoEndereco"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="@color/texto"
-            android:textSize="@dimen/texto_base"
-            tools:text="Rua da Casa 1, 123" />
-
-        <TextView
-            android:id="@+id/textoBairro"
-            style="@style/Texto.Corpo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            tools:text="São Pedro • Belo Jardim/PE" />
-
-        <TextView
-            android:id="@+id/textoValor"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/texto"
-            android:textSize="@dimen/texto_grande"
-            android:textStyle="bold"
-            tools:text="R$ 1.200,00" />
-
-        <!-- Badges de pendência (ou "Aluguel Pago" / "Sem Pendências"), criados no adapter -->
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/grupoBadges"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            app:chipSpacingHorizontal="8dp"
-            app:chipSpacingVertical="4dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/botaoDetalhes"
-            style="@style/Botao.Contorno"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/casa_ver_detalhes"
-            app:icon="@drawable/ic_seta"
-            app:iconGravity="end" />
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_seta"
+            app:tint="@color/azul" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

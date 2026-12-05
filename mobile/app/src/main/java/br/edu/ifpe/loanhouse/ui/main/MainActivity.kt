@@ -71,7 +71,7 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 
-    /** Chamado pelo botão Logout da Home. */
+    /** Chamado pelo menu do avatar, depois da confirmação. */
     fun sair() {
         AgendaAtrasos.cancelar(this)
         auth.signOut()

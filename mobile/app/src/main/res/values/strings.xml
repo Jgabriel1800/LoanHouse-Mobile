@@ -308,4 +308,25 @@
     <string name="relatorio_linha_detalhe">%1$s • vence %2$s</string>
     <string name="relatorio_vazio">Nenhum aluguel neste mês.</string>
     <string name="relatorios_titulo">Relatórios mensais</string>
+
+    <!-- Cabeçalho, busca e listas compactas (ajustes de usabilidade de 05/12) -->
+    <string name="conta_menu">Conta: toque para ver as opções</string>
+    <string name="conta_sair">Sair da conta</string>
+    <string name="sair_titulo">Sair da conta?</string>
+    <string name="sair_mensagem">Para voltar, você vai precisar entrar de novo com e-mail e senha.</string>
+    <string name="sair_confirmar">Sair</string>
+    <string name="cancelar_acao">Cancelar</string>
+    <string name="home_verificar_curto">Verificar agora</string>
+    <string name="busca_casas">Buscar por código, rua, bairro ou morador</string>
+    <string name="busca_inquilinos">Buscar por nome, telefone ou casa</string>
+    <string name="busca_nada">Nada encontrado para \"%1$s\".</string>
+    <string name="casas_nova">Nova casa</string>
+    <string name="inquilinos_novo">Novo inquilino</string>
+    <string name="filtro_com_contagem">%1$s (%2$d)</string>
+    <string name="casa_linha_morador">%1$s • %2$s</string>
+    <string name="casa_vaga_curto">Vaga</string>
+    <string name="casa_em_dia">Em dia</string>
+    <string name="casa_sem_morador">Sem morador</string>
+    <string name="inquilino_sem_casa_curto">Sem casa</string>
+    <string name="abrir_detalhes">Toque para ver os detalhes</string>
 </resources>

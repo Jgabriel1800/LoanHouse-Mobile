@@ -1,24 +1,25 @@
 package br.edu.ifpe.loanhouse.ui.painel
 
-import android.content.res.ColorStateList
+import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import androidx.annotation.IdRes
-import androidx.core.content.ContextCompat
+import androidx.core.widget.NestedScrollView
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import br.edu.ifpe.loanhouse.R
 import br.edu.ifpe.loanhouse.data.model.Casa
 import br.edu.ifpe.loanhouse.data.repository.CasaRepository
 import br.edu.ifpe.loanhouse.databinding.FragmentPainelBinding
-import br.edu.ifpe.loanhouse.databinding.ViewContadorBinding
+import br.edu.ifpe.loanhouse.domain.Busca
 import br.edu.ifpe.loanhouse.domain.EstadoCasa
 import br.edu.ifpe.loanhouse.domain.Formatos
 import br.edu.ifpe.loanhouse.domain.Painel
 import br.edu.ifpe.loanhouse.ui.casa.CasaActivity
-import br.edu.ifpe.loanhouse.ui.comum.aparencia
 import br.edu.ifpe.loanhouse.ui.comum.preencher
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
@@ -26,7 +27,7 @@ import com.google.firebase.firestore.ListenerRegistration
 /**
  * Aba Casas: Painel com as casas por situação.
  * A Home mostra só o que tem pendência; aqui aparecem todas, separadas em
- * Com pendência, Alugadas em dia e Vagas, com contadores e filtro.
+ * Com pendência, Alugadas em dia e Vagas, com busca e filtro (cada filtro mostra quantas casas tem).
  * Os dados chegam em tempo real do Firestore, então o que for mudado no site aparece aqui sozinho.
  */
 class PainelFragment : Fragment() {
@@ -40,6 +41,7 @@ class PainelFragment : Fragment() {
 
     private var casas: List<Casa> = emptyList()
     private var filtro: EstadoCasa? = null
+    private var busca = ""
     private var carregou = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -54,12 +56,21 @@ class PainelFragment : Fragment() {
         binding.cabecalho.preencher(getString(R.string.nav_casas))
         binding.listaCasas.layoutManager = LinearLayoutManager(requireContext())
         binding.listaCasas.adapter = adapter
-        binding.textoTitulo.text = getString(R.string.casas_titulo, 0)
         binding.botaoCadastrar.setOnClickListener { startActivity(CasaActivity.novaCasa(requireContext())) }
 
-        prepararContador(binding.contadorPendencia, EstadoCasa.COM_PENDENCIA, R.string.painel_contador_pendencia)
-        prepararContador(binding.contadorAlugadas, EstadoCasa.ALUGADA, R.string.painel_contador_alugadas)
-        prepararContador(binding.contadorVagas, EstadoCasa.VAGA, R.string.painel_contador_vagas)
+        binding.busca.entradaBusca.setHint(R.string.busca_casas)
+        binding.busca.entradaBusca.doAfterTextChanged {
+            busca = it?.toString().orEmpty()
+            atualizarLista()
+        }
+        binding.busca.entradaBusca.setOnEditorActionListener { v, _, _ ->
+            esconderTeclado(v)
+            true
+        }
+        // O botão flutuante encolhe ao rolar, para não cobrir o último card
+        binding.rolagem.setOnScrollChangeListener { _: NestedScrollView, _: Int, y: Int, _: Int, antigoY: Int ->
+            if (y > antigoY) binding.botaoCadastrar.shrink() else if (y < antigoY) binding.botaoCadastrar.extend()
+        }
 
         binding.filtroSituacao.check(chipDo(filtro))
         binding.filtroSituacao.setOnCheckedStateChangeListener { _, ids ->
@@ -82,63 +93,37 @@ class PainelFragment : Fragment() {
         )
     }
 
-    private fun prepararContador(c: ViewContadorBinding, estado: EstadoCasa, rotulo: Int) {
-        val visual = aparencia(estado)
-        val contexto = requireContext()
-        val cor = ContextCompat.getColor(contexto, visual.cor)
-        c.cartaoContador.setCardBackgroundColor(ContextCompat.getColor(contexto, visual.fundo))
-        c.cartaoContador.strokeColor = ContextCompat.getColor(contexto, R.color.borda)
-        c.iconeContador.setImageResource(visual.icone)
-        c.iconeContador.imageTintList = ColorStateList.valueOf(cor)
-        c.numeroContador.setTextColor(cor)
-        c.rotuloContador.setTextColor(cor)
-        c.rotuloContador.setText(rotulo)
-        c.numeroContador.text = "0"
-        // Tocar no contador filtra; tocar de novo volta para "Todas"
-        c.cartaoContador.setOnClickListener {
-            binding.filtroSituacao.check(chipDo(if (filtro == estado) null else estado))
-        }
-    }
-
     private fun mostrar() {
         val resumo = Painel.resumo(casas)
         binding.progresso.visibility = View.GONE
-        binding.textoTitulo.text = getString(R.string.casas_titulo, resumo.total)
+        binding.cabecalho.titulo.text = getString(R.string.filtro_com_contagem, getString(R.string.nav_casas), resumo.total)
+        binding.filtroTodas.text = getString(R.string.filtro_com_contagem, getString(R.string.painel_filtro_todas), resumo.total)
+        binding.filtroPendencia.text = getString(R.string.filtro_com_contagem, getString(R.string.painel_filtro_pendencia), resumo.comPendencia)
+        binding.filtroAlugadas.text = getString(R.string.filtro_com_contagem, getString(R.string.painel_filtro_alugadas), resumo.alugadas)
+        binding.filtroVagas.text = getString(R.string.filtro_com_contagem, getString(R.string.painel_filtro_vagas), resumo.vagas)
         binding.textoValores.text = if (resumo.aluguelEmAtraso > 0) {
             getString(R.string.painel_valores_atraso, Formatos.moeda(resumo.aluguelPrevisto), Formatos.moeda(resumo.aluguelEmAtraso))
         } else {
             getString(R.string.painel_valores, Formatos.moeda(resumo.aluguelPrevisto))
         }
-        binding.contadorPendencia.numeroContador.text = resumo.comPendencia.toString()
-        binding.contadorAlugadas.numeroContador.text = resumo.alugadas.toString()
-        binding.contadorVagas.numeroContador.text = resumo.vagas.toString()
         atualizarLista()
     }
 
     private fun atualizarLista() {
         if (!carregou) return
-        marcarContadores()
-        val grupos = Painel.agrupar(casas, filtro)
+        val grupos = Painel.agrupar(Busca.casas(casas, busca), filtro)
         val itens = grupos.flatMap { (estado, lista) ->
             listOf(ItemPainel.Secao(estado, lista.size)) + lista.map { ItemPainel.CasaItem(it) }
         }
         val vazio = grupos.all { it.second.isEmpty() }
         adapter.submitList(if (vazio) emptyList() else itens)
         binding.textoMensagem.visibility = if (vazio) View.VISIBLE else View.GONE
-        if (vazio) binding.textoMensagem.setText(if (casas.isEmpty()) R.string.casas_vazio else R.string.painel_grupo_vazio)
-    }
-
-    /** Destaca com borda azul o contador do filtro escolhido. */
-    private fun marcarContadores() {
-        val contexto = requireContext()
-        listOf(
-            binding.contadorPendencia to EstadoCasa.COM_PENDENCIA,
-            binding.contadorAlugadas to EstadoCasa.ALUGADA,
-            binding.contadorVagas to EstadoCasa.VAGA,
-        ).forEach { (c, estado) ->
-            val ativo = filtro == estado
-            c.cartaoContador.strokeColor = ContextCompat.getColor(contexto, if (ativo) R.color.azul else R.color.borda)
-            c.cartaoContador.strokeWidth = resources.getDimensionPixelSize(if (ativo) R.dimen.borda_ativa else R.dimen.borda_normal)
+        if (vazio) {
+            binding.textoMensagem.text = when {
+                casas.isEmpty() -> getString(R.string.casas_vazio)
+                busca.isNotBlank() -> getString(R.string.busca_nada, busca.trim())
+                else -> getString(R.string.painel_grupo_vazio)
+            }
         }
     }
 
@@ -156,6 +141,11 @@ class PainelFragment : Fragment() {
         binding.textoMensagem.setText(
             if (erro.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) R.string.casas_sem_permissao else R.string.casas_erro,
         )
+    }
+
+    private fun esconderTeclado(v: View) {
+        v.clearFocus()
+        (requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(v.windowToken, 0)
     }
 
     private fun abrirCasa(casa: Casa) = startActivity(CasaActivity.intent(requireContext(), casa.codigo))

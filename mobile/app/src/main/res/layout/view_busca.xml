@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Campo de busca das listas (Casas e Inquilinos). Fica fixo no topo, fora da rolagem. -->
+<com.google.android.material.textfield.TextInputLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/campoBusca"
+    style="@style/Campo"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:endIconMode="clear_text"
+    app:startIconDrawable="@drawable/ic_buscar">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/entradaBusca"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:maxLines="1"
+        android:paddingTop="0dp"
+        android:paddingBottom="0dp"
+        android:textSize="@dimen/texto_base" />
+</com.google.android.material.textfield.TextInputLayout>

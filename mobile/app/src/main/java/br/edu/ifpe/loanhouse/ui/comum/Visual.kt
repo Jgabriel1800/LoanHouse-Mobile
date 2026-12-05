@@ -2,11 +2,13 @@ package br.edu.ifpe.loanhouse.ui.comum
 
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.widget.ImageView
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.ColorRes
@@ -19,8 +21,10 @@ import br.edu.ifpe.loanhouse.databinding.ViewCabecalhoBinding
 import br.edu.ifpe.loanhouse.domain.EstadoCasa
 import br.edu.ifpe.loanhouse.domain.Formatos
 import br.edu.ifpe.loanhouse.domain.TipoPendencia
+import br.edu.ifpe.loanhouse.ui.main.MainActivity
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.auth.FirebaseAuth
 
 /** Cores e textos de cada estado da casa (os mesmos do card do site). */
@@ -93,7 +97,42 @@ fun ViewCabecalhoBinding.preencher(titulo: String?) {
     }
     val usuario = FirebaseAuth.getInstance().currentUser
     avatar.text = Formatos.iniciais(Formatos.nomeDoUsuario(usuario?.displayName, usuario?.email))
+    avatar.setOnClickListener { mostrarMenuConta(it) }
 }
+
+/** Menu da conta no avatar: mostra quem está logado e a opção de sair (com confirmação). */
+private fun mostrarMenuConta(ancora: android.view.View) {
+    val contexto = ancora.context
+    val email = FirebaseAuth.getInstance().currentUser?.email
+    PopupMenu(contexto, ancora).apply {
+        if (!email.isNullOrBlank()) menu.add(email).isEnabled = false
+        menu.add(R.string.conta_sair).setOnMenuItemClickListener {
+            confirmarSaida(contexto)
+            true
+        }
+        show()
+    }
+}
+
+/** Sair pede confirmação: antes era um botão solto na Home e fácil de tocar sem querer. */
+fun confirmarSaida(contexto: Context) {
+    MaterialAlertDialogBuilder(contexto)
+        .setTitle(R.string.sair_titulo)
+        .setMessage(R.string.sair_mensagem)
+        .setNegativeButton(R.string.cancelar_acao, null)
+        .setPositiveButton(R.string.sair_confirmar) { _, _ -> atividadePrincipal(contexto)?.sair() }
+        .show()
+}
+
+private fun atividadePrincipal(contexto: Context?): MainActivity? = when (contexto) {
+    is MainActivity -> contexto
+    is ContextWrapper -> atividadePrincipal(contexto.baseContext)
+    else -> null
+}
+
+/** Pendências da casa numa linha só ("Aluguel Não Pago, IPTU Pendente"), para o card compacto. */
+fun descreverPendencias(contexto: Context, pendencias: List<TipoPendencia>): String =
+    pendencias.joinToString(", ") { contexto.getString(it.rotulo) }
 
 /** Abre o WhatsApp com a mensagem pronta. Quem envia é sempre o usuário. */
 fun abrirWhatsApp(context: Context, telefone: String, mensagem: String) {

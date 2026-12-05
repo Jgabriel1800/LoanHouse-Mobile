@@ -35,7 +35,9 @@ class InquilinoAdapter(
 
             val temCasa = item.casa != null
             val cor = ContextCompat.getColor(contexto, if (temCasa) R.color.verde else R.color.cinza)
-            b.textoCasa.text = if (temCasa) contexto.getString(R.string.inquilino_mora_em, item.casa) else contexto.getString(R.string.inquilino_sem_casa)
+            // Etiqueta curta à direita: só o código (o card ficou compacto); "Sem casa" em cinza
+            b.textoCasa.text = item.casa ?: contexto.getString(R.string.inquilino_sem_casa_curto)
+            b.textoCasa.contentDescription = if (temCasa) contexto.getString(R.string.inquilino_mora_em, item.casa) else contexto.getString(R.string.inquilino_sem_casa)
             b.textoCasa.setTextColor(cor)
             b.textoCasa.background = GradientDrawable().apply {
                 cornerRadius = contexto.resources.getDimension(R.dimen.raio_botao)

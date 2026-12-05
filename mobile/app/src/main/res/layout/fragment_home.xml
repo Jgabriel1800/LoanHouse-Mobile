@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home (dashboard): SÓ as casas com pendência. As em dia e as vagas ficam na aba Casas. -->
+<!-- Home (dashboard): SÓ as casas com pendência. As em dia e as vagas ficam na aba Casas.
+     Relatórios fica no cabeçalho e Sair no menu do avatar, para a lista começar mais acima. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -10,42 +11,18 @@
         android:id="@+id/cabecalho"
         layout="@layout/view_cabecalho" />
 
+    <!-- Busca fixa (igual às abas Casas e Inquilinos): filtra as casas com pendência -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:paddingStart="@dimen/espaco"
         android:paddingEnd="@dimen/espaco"
         android:paddingBottom="12dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/botaoRelatorios"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1.4"
-            android:minHeight="@dimen/botao_altura"
-            android:text="@string/home_relatorios"
-            android:textSize="@dimen/texto_base"
-            android:textStyle="bold"
-            app:cornerRadius="28dp"
-            app:icon="@drawable/ic_relatorio"
-            app:iconGravity="textStart" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/botaoLogout"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:minHeight="@dimen/botao_altura"
-            android:text="@string/home_logout"
-            android:textColor="@color/texto_suave"
-            android:textSize="@dimen/texto_base"
-            app:icon="@drawable/ic_sair"
-            app:iconGravity="textStart"
-            app:iconTint="@color/texto_suave" />
+        <include
+            android:id="@+id/busca"
+            layout="@layout/view_busca" />
     </LinearLayout>
 
     <View
@@ -69,7 +46,7 @@
                 android:id="@+id/cartaoAlerta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
+                android:layout_marginBottom="12dp"
                 android:visibility="gone"
                 app:cardBackgroundColor="@color/vermelho_fundo"
                 app:cardCornerRadius="@dimen/raio"
@@ -81,7 +58,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/espaco">
+                    android:padding="12dp">
 
                     <TextView
                         android:id="@+id/textoAlerta"
@@ -98,6 +75,7 @@
                     <TextView
                         android:id="@+id/textoAlertaDetalhe"
                         style="@style/Texto.Corpo"
+                        android:visibility="gone"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp" />
@@ -107,30 +85,39 @@
                         style="@style/Botao.Contorno"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="8dp"
                         android:text="@string/home_cobrar"
                         app:backgroundTint="@color/fundo"
                         app:icon="@drawable/ic_whatsapp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Roda o mesmo trabalho do WorkManager na hora e mostra a notificação -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/botaoVerificarAtrasos"
-                style="@style/Botao.Contorno"
+            <!-- Título da lista e, ao lado, o mesmo trabalho do WorkManager rodando na hora -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/espaco"
-                android:text="@string/home_verificar_atrasos"
-                app:icon="@drawable/ic_alerta" />
-
-            <TextView
-                android:id="@+id/textoTitulo"
-                style="@style/Texto.Titulo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp" />
-
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/textoTitulo"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/texto"
+                    android:textSize="@dimen/texto_grande"
+                    android:textStyle="bold" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/botaoVerificarAtrasos"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="@string/home_verificar_curto"
+                    android:textSize="@dimen/texto_pequeno"
+                    app:icon="@drawable/ic_alerta"
+                    app:iconSize="18dp" />
+            </LinearLayout>
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/listaPendentes"
                 android:layout_width="match_parent"

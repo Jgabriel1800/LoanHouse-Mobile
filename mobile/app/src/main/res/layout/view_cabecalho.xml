@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cabeçalho das abas: título (ou logo na Home) à esquerda e avatar com as iniciais à direita. -->
+<!--
+  Cabeçalho das abas: título (ou logo na Home) à esquerda e avatar à direita.
+  56dp de altura, o padrão de barra do Android, para sobrar tela para o conteúdo.
+  Tocar no avatar abre o menu da conta (Sair). Relatórios só aparece na Home.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="56dp"
     android:gravity="center_vertical"
-    android:minHeight="72dp"
     android:orientation="horizontal"
     android:paddingStart="@dimen/espaco"
-    android:paddingEnd="@dimen/espaco">
+    android:paddingEnd="12dp">
 
     <FrameLayout
         android:layout_width="0dp"
@@ -23,16 +27,41 @@
             android:id="@+id/titulo"
             style="@style/Texto.Titulo"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1" />
     </FrameLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/botaoRelatorios"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_marginEnd="8dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minHeight="40dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="14dp"
+        android:text="@string/home_relatorios"
+        android:textSize="@dimen/texto_pequeno"
+        android:visibility="gone"
+        app:cornerRadius="20dp"
+        app:icon="@drawable/ic_relatorio"
+        app:iconPadding="6dp"
+        app:iconSize="18dp" />
 
     <TextView
         android:id="@+id/avatar"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
         android:background="@drawable/bg_avatar"
+        android:clickable="true"
+        android:contentDescription="@string/conta_menu"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackgroundBorderless"
         android:gravity="center"
         android:textColor="@color/azul"
-        android:textSize="@dimen/texto_base"
+        android:textSize="@dimen/texto_pequeno"
         android:textStyle="bold" />
 </LinearLayout>

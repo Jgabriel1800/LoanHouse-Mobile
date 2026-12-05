@@ -1,9 +1,9 @@
 package br.edu.ifpe.loanhouse.ui.casas
 
-import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -14,9 +14,8 @@ import br.edu.ifpe.loanhouse.domain.EstadoCasa
 import br.edu.ifpe.loanhouse.domain.Formatos
 import br.edu.ifpe.loanhouse.domain.Pendencias
 import br.edu.ifpe.loanhouse.ui.comum.aparencia
-import br.edu.ifpe.loanhouse.ui.comum.mostrarBadge
-import br.edu.ifpe.loanhouse.ui.comum.mostrarPendencias
 import br.edu.ifpe.loanhouse.ui.comum.pintar
+import br.edu.ifpe.loanhouse.ui.comum.descreverPendencias
 
 /** Card de casa do Figma. É o mesmo na Home e no Painel da aba Casas. */
 class CasaAdapter(
@@ -38,29 +37,42 @@ class CasaAdapter(
     }
 }
 
-/** Preenche o card de casa. Usado aqui e no PainelAdapter, para o card ser igual nas duas telas. */
+/** Preenche o card de casa compacto. Usado aqui e no PainelAdapter, para o card ser igual nas duas telas. */
 fun ItemCasaBinding.mostrarCasa(casa: Casa, aoAbrir: (Casa) -> Unit) {
     val contexto = root.context
     val estado = Pendencias.estado(casa)
     val visual = aparencia(estado)
+    val pendencias = Pendencias.listar(casa)
 
     cartaoCasa.strokeColor = ContextCompat.getColor(contexto, visual.borda)
     cartaoCasa.setCardBackgroundColor(
         ContextCompat.getColor(contexto, if (estado == EstadoCasa.COM_PENDENCIA) R.color.vermelho_fundo else R.color.fundo),
     )
     iconeCasa.pintar(estado)
-    badgeSituacao.mostrarBadge(estado)
     textoCodigo.text = casa.codigo
-    textoEndereco.text = contexto.getString(R.string.casa_endereco, casa.rua.ifBlank { "Rua não informada" }, casa.numero.ifBlank { "S/N" })
-    textoBairro.text = contexto.getString(
-        R.string.casa_bairro,
-        casa.bairro.ifBlank { "Centro" },
-        casa.cidade.ifBlank { "Belo Jardim" },
-        casa.uf.ifBlank { "PE" },
-    )
     textoValor.text = Formatos.moeda(casa.valorExibido)
-    grupoBadges.mostrarPendencias(Pendencias.listar(casa), alugada = casa.situacao != "vaga")
-    botaoDetalhes.iconTint = ColorStateList.valueOf(ContextCompat.getColor(contexto, R.color.azul))
-    botaoDetalhes.setOnClickListener { aoAbrir(casa) }
+
+    // Linha 2: bairro e quem mora (o que a pessoa procura de olho na lista)
+    val morador = casa.inquilinoNome?.takeIf { it.isNotBlank() }
+        ?: contexto.getString(if (casa.situacao == "vaga") R.string.casa_vaga_curto else R.string.casa_sem_morador)
+    textoBairro.text = contexto.getString(R.string.casa_linha_morador, casa.bairro.ifBlank { "Centro" }, morador)
+
+    // Linha 3: o que precisa de atenção, numa cor só
+    val (texto, cor, icone) = when {
+        pendencias.isNotEmpty() -> Triple(descreverPendencias(contexto, pendencias), R.color.vermelho, R.drawable.ic_alerta)
+        estado == EstadoCasa.VAGA -> Triple(contexto.getString(R.string.badge_vaga), R.color.cinza, R.drawable.ic_casa)
+        else -> Triple(contexto.getString(R.string.pagamento_em_dia), R.color.verde, R.drawable.ic_ok)
+    }
+    val corInt = ContextCompat.getColor(contexto, cor)
+    textoPendencias.text = texto
+    textoPendencias.setTextColor(corInt)
+    // ícone de 16dp, do tamanho do texto (os de 24dp ficavam grandes demais na linha)
+    val tamanho = (16 * contexto.resources.displayMetrics.density).toInt()
+    val desenho = AppCompatResources.getDrawable(contexto, icone)?.mutate()?.apply {
+        setBounds(0, 0, tamanho, tamanho)
+        setTint(corInt)
+    }
+    textoPendencias.setCompoundDrawablesRelative(desenho, null, null, null)
+
     root.setOnClickListener { aoAbrir(casa) }
 }
