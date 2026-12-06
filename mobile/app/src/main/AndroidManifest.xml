@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Para saber se está sem internet e avisar que o dado ficou salvo no celular -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Notificação de aluguel atrasado (pedida na hora, a partir do Android 13) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 

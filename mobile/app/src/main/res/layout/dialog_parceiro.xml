@@ -28,6 +28,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/entradaNome"
+                android:maxLength="120"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPersonName|textCapWords" />
@@ -49,6 +50,7 @@
 
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/entradaServico"
+                android:maxLength="80"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/parceiro_servico_dica"
@@ -94,6 +96,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/entradaObservacoes"
+                android:maxLength="500"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/form_opcional"

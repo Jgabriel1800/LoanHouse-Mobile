@@ -95,9 +95,14 @@ object ValidacaoContrato {
         if (inquilinoId.isNullOrBlank()) throw ErroContrato(CampoContrato.INQUILINO, "Selecione o inquilino que vai ocupar o imóvel.")
         val valor = ValidacaoCasa.lerValor(d.valorAluguel)
         if (valor == null || valor <= 0) throw ErroContrato(CampoContrato.VALOR, "Informe um valor de aluguel maior que zero.")
+        if (valor > ValidacaoCasa.VALOR_MAXIMO) throw ErroContrato(CampoContrato.VALOR, "Confira o valor: o máximo aceito é R$ 1.000.000,00.")
         val dia = d.diaVencimento.trim().toIntOrNull()
         if (dia == null || dia !in 1..31) throw ErroContrato(CampoContrato.DIA, "Informe um dia de vencimento entre 1 e 31.")
         val inicio = Datas.deBr(d.dataInicioBr) ?: throw ErroContrato(CampoContrato.DATA, "Informe a data de início no formato DD/MM/AAAA.")
+        val ano = Datas.anoAtual()
+        if (!Datas.anoEntre(inicio, 2000, ano + 1)) {
+            throw ErroContrato(CampoContrato.DATA, "A data de início deve estar entre 2000 e ${ano + 1}.")
+        }
         return mapOf(
             "casaId" to casaId.trim().uppercase(),
             "inquilinoId" to inquilinoId.trim(),

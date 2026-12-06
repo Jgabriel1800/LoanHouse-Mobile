@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import br.edu.ifpe.loanhouse.R
+import br.edu.ifpe.loanhouse.ui.comum.Gravacao
 import br.edu.ifpe.loanhouse.data.model.ItemEstoque
 import br.edu.ifpe.loanhouse.data.model.Parceiro
 import br.edu.ifpe.loanhouse.data.repository.RecursosRepository
@@ -258,15 +259,19 @@ class RecursosFragment : Fragment() {
 
     private fun salvar(colecao: String, id: String, dados: Map<String, Any?>, dialogo: androidx.appcompat.app.AlertDialog, botao: View) {
         botao.isEnabled = false
-        repositorio.salvar(colecao, id, dados)
-            .addOnSuccessListener {
+        Gravacao.acompanhar(
+            requireContext(),
+            repositorio.salvar(colecao, id, dados),
+            aoGravar = {
                 dialogo.dismiss()
                 context?.let { Toast.makeText(it, R.string.recursos_salvo, Toast.LENGTH_SHORT).show() }
-            }
-            .addOnFailureListener {
+            },
+            semInternet = { dialogo.dismiss() },
+            aoFalhar = {
                 botao.isEnabled = true
                 context?.let { Toast.makeText(it, R.string.erro_salvar, Toast.LENGTH_LONG).show() }
-            }
+            },
+        )
     }
 
     private fun confirmarExclusao(nome: String, excluir: () -> com.google.android.gms.tasks.Task<Void>) {

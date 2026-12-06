@@ -91,6 +91,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/entradaComentario"
+                android:maxLength="500"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="top"

@@ -47,6 +47,7 @@ import br.edu.ifpe.loanhouse.domain.StatusMensalidade
 import br.edu.ifpe.loanhouse.domain.TipoPendencia
 import br.edu.ifpe.loanhouse.domain.ValidacaoCasa
 import br.edu.ifpe.loanhouse.domain.ValidacaoContrato
+import br.edu.ifpe.loanhouse.ui.comum.Gravacao
 import br.edu.ifpe.loanhouse.ui.comum.abrirWhatsApp
 import br.edu.ifpe.loanhouse.ui.comum.ligar
 import br.edu.ifpe.loanhouse.ui.comum.mostrarBadge
@@ -628,8 +629,10 @@ class CasaActivity : AppCompatActivity() {
         definirSalvando(true)
         if (modo == Modo.CADASTRAR) {
             val base = CodigoCasa.gerar(dados["bairro"] as String, dados["numero"] as String)
-            repositorio.criar(dados)
-                .addOnSuccessListener { novo ->
+            Gravacao.acompanhar(
+                this,
+                repositorio.criar(dados),
+                aoGravar = { novo ->
                     definirSalvando(false)
                     val msg = if (novo == base) getString(R.string.casa_cadastrada, novo) else getString(R.string.casa_cadastrada_repetida, base, novo)
                     Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
@@ -638,17 +641,27 @@ class CasaActivity : AppCompatActivity() {
                     binding.secaoFormulario.visibility = View.GONE
                     binding.progressoCasa.visibility = View.VISIBLE
                     escutar()
-                }
-                .addOnFailureListener { falhaAoSalvar(it) }
+                },
+                semInternet = { finish() }, // volta para a lista, onde a casa nova já aparece
+                aoFalhar = { falhaAoSalvar(it) },
+            )
         } else {
-            repositorio.atualizar(codigo, dados)
-                .addOnSuccessListener {
-                    definirSalvando(false)
+            val concluir = {
+                definirSalvando(false)
+                modo = Modo.VER
+                casaAtual?.let { mostrar(it) } // o listener traz a versão nova logo em seguida
+                Unit
+            }
+            Gravacao.acompanhar(
+                this,
+                repositorio.atualizar(codigo, dados),
+                aoGravar = {
+                    concluir()
                     Toast.makeText(this, R.string.casa_atualizada, Toast.LENGTH_SHORT).show()
-                    modo = Modo.VER
-                    casaAtual?.let { mostrar(it) } // o listener traz a versão nova logo em seguida
-                }
-                .addOnFailureListener { falhaAoSalvar(it) }
+                },
+                semInternet = concluir,
+                aoFalhar = { falhaAoSalvar(it) },
+            )
         }
     }
 
@@ -661,6 +674,7 @@ class CasaActivity : AppCompatActivity() {
             CampoCasa.CIDADE -> campoCidade
             CampoCasa.UF -> campoUf
             CampoCasa.VALOR -> campoValor
+            CampoCasa.INQUILINO -> campoInquilino
         }
         campo.error = e.message
         campo.requestFocus()

@@ -29,7 +29,7 @@ class InquilinosEPagamentosTest {
         } catch (e: ErroInquilino) {
             e.campo
         }
-        val ok = DadosInquilino("Maria Souza", "12345678901", "", "81999990000", "solteiro")
+        val ok = DadosInquilino("Maria Souza", "52998224725", "", "81999990000", "solteiro")
         assertNull(campo(ok))
         assertEquals(CampoInquilino.NOME, campo(ok.copy(nomeCompleto = " ")))
         assertEquals(CampoInquilino.CPF, campo(ok.copy(cpf = "123")))
@@ -37,7 +37,7 @@ class InquilinosEPagamentosTest {
         assertEquals(CampoInquilino.CONJUGE_NOME, campo(ok.copy(estadoCivil = "casado")))
 
         val doc = ValidacaoInquilino.paraFirestore(ok.copy(estadoCivil = "casado", conjugeNome = "João Souza"))
-        assertEquals("123.456.789-01", doc["cpf"])
+        assertEquals("529.982.247-25", doc["cpf"])
         assertEquals("(81) 99999-0000", doc["telefone"])
         assertEquals("João Souza", (doc["conjuge"] as Map<*, *>)["nomeCompleto"])
         assertNull(ValidacaoInquilino.paraFirestore(ok)["conjuge"])

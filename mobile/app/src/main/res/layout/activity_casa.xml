@@ -361,6 +361,7 @@
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/entradaRua"
+                        android:maxLength="120"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="textPostalAddress|textCapWords"
@@ -406,6 +407,7 @@
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/entradaBairro"
+                        android:maxLength="60"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="textCapWords"
@@ -439,6 +441,7 @@
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/entradaCidade"
+                        android:maxLength="60"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="textCapWords"
@@ -516,6 +519,7 @@
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/entradaValor"
+                        android:maxLength="12"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/form_valor_dica"
@@ -578,6 +582,7 @@
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/entradaInquilino"
+                        android:maxLength="120"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/form_inquilino_dica"

@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import br.edu.ifpe.loanhouse.R
+import br.edu.ifpe.loanhouse.ui.comum.Gravacao
 import br.edu.ifpe.loanhouse.data.model.Casa
 import br.edu.ifpe.loanhouse.data.model.Contrato
 import br.edu.ifpe.loanhouse.data.model.Evento
@@ -285,26 +286,34 @@ class CalendarioFragment : Fragment() {
                 return@setOnClickListener
             }
             botao.isEnabled = false
-            eventosRepo.salvar(e?.id.orEmpty(), dados)
-                .addOnSuccessListener {
-                    dialogo.dismiss()
-                    context?.let { Toast.makeText(it, R.string.evento_salvo, Toast.LENGTH_SHORT).show() }
-                    // Pula para o dia do evento, para ele aparecer na lista
-                    val data = dados["data"] as String
-                    if (data.take(7) != Calendario.referencia(ano, mes)) {
-                        ano = data.take(4).toInt()
-                        mes = data.substring(5, 7).toInt()
-                        selecionado = data
-                        _binding?.let { escutarMes() }
-                    } else {
-                        selecionado = data
-                        _binding?.let { mostrar() }
-                    }
+            // Fecha a janela e pula para o dia do evento, para ele aparecer na lista
+            val concluir = {
+                dialogo.dismiss()
+                val data = dados["data"] as String
+                if (data.take(7) != Calendario.referencia(ano, mes)) {
+                    ano = data.take(4).toInt()
+                    mes = data.substring(5, 7).toInt()
+                    selecionado = data
+                    _binding?.let { escutarMes() }
+                } else {
+                    selecionado = data
+                    _binding?.let { mostrar() }
                 }
-                .addOnFailureListener {
+                Unit
+            }
+            Gravacao.acompanhar(
+                requireContext(),
+                eventosRepo.salvar(e?.id.orEmpty(), dados),
+                aoGravar = {
+                    concluir()
+                    context?.let { Toast.makeText(it, R.string.evento_salvo, Toast.LENGTH_SHORT).show() }
+                },
+                semInternet = concluir,
+                aoFalhar = {
                     botao.isEnabled = true
                     context?.let { Toast.makeText(it, R.string.erro_salvar, Toast.LENGTH_LONG).show() }
-                }
+                },
+            )
         }
     }
 

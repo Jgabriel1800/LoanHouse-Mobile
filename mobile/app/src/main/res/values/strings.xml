@@ -329,4 +329,5 @@
     <string name="casa_sem_morador">Sem morador</string>
     <string name="inquilino_sem_casa_curto">Sem casa</string>
     <string name="abrir_detalhes">Toque para ver os detalhes</string>
+    <string name="salvo_sem_internet">Sem internet: ficou salvo no celular e será enviado quando a conexão voltar.</string>
 </resources>

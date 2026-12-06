@@ -32,12 +32,15 @@ object ValidacaoParceiro {
     fun paraFirestore(nome: String, servico: String, telefone: String, observacoes: String): Map<String, Any?> {
         val n = nome.trim().replace(Regex("\\s+"), " ")
         if (n.length < 2) throw ErroRecurso(CampoRecurso.NOME, "Informe o nome do prestador de serviço (pelo menos 2 caracteres).")
+        if (!Textos.comLetras(n, 120)) throw ErroRecurso(CampoRecurso.NOME, "O nome deve ter letras (pelo menos 2) e até 120 caracteres.")
         val s = servico.trim().replace(Regex("\\s+"), " ")
         if (s.length < 2) throw ErroRecurso(CampoRecurso.SERVICO, "Informe o serviço ou especialidade do parceiro.")
+        if (!Textos.comLetras(s, 80)) throw ErroRecurso(CampoRecurso.SERVICO, "O serviço deve ter letras e até 80 caracteres.")
         val digitos = telefone.filter { it.isDigit() }
-        if (digitos.length != 10 && digitos.length != 11) {
-            throw ErroRecurso(CampoRecurso.TELEFONE, "Informe um telefone válido com DDD (10 ou 11 dígitos).")
+        if (!ValidacaoInquilino.telefoneValido(digitos)) {
+            throw ErroRecurso(CampoRecurso.TELEFONE, "Telefone inválido. Use DDD e número, ex.: (81) 99999-0000.")
         }
+        if (observacoes.trim().length > 500) throw ErroRecurso(CampoRecurso.NOME, "As observações devem ter no máximo 500 caracteres.")
         return mapOf(
             "nome" to n,
             "servico" to s,

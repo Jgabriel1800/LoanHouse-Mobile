@@ -46,6 +46,11 @@ object Datas {
         return iso.takeIf { valida(it) }
     }
 
+    fun anoAtual(): Int = hoje().take(4).toInt()
+
+    /** Ano dentro de uma faixa que faz sentido para aluguel (ex.: de 2000 até o ano que vem). */
+    fun anoEntre(iso: String, de: Int, ate: Int): Boolean = iso.take(4).toIntOrNull()?.let { it in de..ate } ?: false
+
     /** "2026-11" -> "11/2026" */
     fun referenciaBr(ref: String): String = ref.split("-").let { if (it.size == 2) "${it[1]}/${it[0]}" else ref }
 }

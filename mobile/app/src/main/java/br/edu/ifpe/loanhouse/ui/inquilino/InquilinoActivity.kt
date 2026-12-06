@@ -26,6 +26,7 @@ import br.edu.ifpe.loanhouse.domain.ErroInquilino
 import br.edu.ifpe.loanhouse.domain.Formatos
 import br.edu.ifpe.loanhouse.domain.ValidacaoInquilino
 import br.edu.ifpe.loanhouse.ui.casa.CasaActivity
+import br.edu.ifpe.loanhouse.ui.comum.Gravacao
 import br.edu.ifpe.loanhouse.ui.comum.abrirWhatsApp
 import br.edu.ifpe.loanhouse.ui.comum.ligar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -297,8 +298,10 @@ class InquilinoActivity : AppCompatActivity() {
         }
         definirSalvando(true)
         if (modo == Modo.CADASTRAR) {
-            repositorio.criar(dados)
-                .addOnSuccessListener { novoId ->
+            Gravacao.acompanhar(
+                this,
+                repositorio.criar(dados),
+                aoGravar = { novoId ->
                     definirSalvando(false)
                     Toast.makeText(this, R.string.inquilino_cadastrado, Toast.LENGTH_SHORT).show()
                     id = novoId
@@ -306,17 +309,27 @@ class InquilinoActivity : AppCompatActivity() {
                     binding.secaoFormulario.visibility = View.GONE
                     binding.progresso.visibility = View.VISIBLE
                     escutar()
-                }
-                .addOnFailureListener { falhaAoSalvar(it) }
+                },
+                semInternet = { finish() }, // volta para a lista, onde o inquilino novo já aparece
+                aoFalhar = { falhaAoSalvar(it) },
+            )
         } else {
-            repositorio.atualizar(id, dados)
-                .addOnSuccessListener {
-                    definirSalvando(false)
+            val concluir = {
+                definirSalvando(false)
+                modo = Modo.VER
+                atual?.let { mostrar(it) }
+                Unit
+            }
+            Gravacao.acompanhar(
+                this,
+                repositorio.atualizar(id, dados),
+                aoGravar = {
+                    concluir()
                     Toast.makeText(this, R.string.casa_atualizada, Toast.LENGTH_SHORT).show()
-                    modo = Modo.VER
-                    atual?.let { mostrar(it) }
-                }
-                .addOnFailureListener { falhaAoSalvar(it) }
+                },
+                semInternet = concluir,
+                aoFalhar = { falhaAoSalvar(it) },
+            )
         }
     }
 

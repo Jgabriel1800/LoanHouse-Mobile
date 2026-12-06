@@ -118,7 +118,14 @@ object ValidacaoEvento {
         val t = titulo.trim()
         if (t.isEmpty()) throw ErroEvento(CampoEvento.TITULO, "Informe o título do compromisso.")
         if (t.length < 3) throw ErroEvento(CampoEvento.TITULO, "O título deve ter pelo menos 3 caracteres.")
+        if (t.length > 140) throw ErroEvento(CampoEvento.TITULO, "O título deve ter no máximo 140 caracteres.")
+        if (Textos.letras(t) < 2) throw ErroEvento(CampoEvento.TITULO, "O título deve ter letras, não só números ou símbolos.")
+        if (descricao.trim().length > 500) throw ErroEvento(CampoEvento.TITULO, "A descrição deve ter no máximo 500 caracteres.")
         val data = Datas.deBr(dataBr) ?: throw ErroEvento(CampoEvento.DATA, "Informe a data no formato DD/MM/AAAA.")
+        val anoHoje = Datas.anoAtual()
+        if (!Datas.anoEntre(data, 2000, anoHoje + 5)) {
+            throw ErroEvento(CampoEvento.DATA, "A data deve estar entre 2000 e ${anoHoje + 5}.")
+        }
         return mapOf(
             "titulo" to t,
             "data" to data,
